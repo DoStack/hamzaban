@@ -10,6 +10,15 @@ function go(href) {
   window.scrollTo(0, 0);
 }
 
+function appShell(pathname) {
+  const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  if (path.startsWith("/profile/")) return "client";
+  if (path.startsWith("/therapists/")) return "site";
+  if (path === "/therapist/" || path === "/therapist/register/") return "site";
+  if (path.startsWith("/therapist/")) return "therapist";
+  return "site";
+}
+
 function usePath() {
   const [path, setPath] = useState(() => window.location.pathname + window.location.search);
   useEffect(() => {
@@ -20,6 +29,8 @@ function usePath() {
       const url = new URL(link.href, window.location.origin);
       if (url.origin !== window.location.origin) return;
       if (link.hasAttribute("data-reload")) return;
+      const here = document.getElementById("app")?.dataset.app || "site";
+      if (appShell(url.pathname) !== here) return;
       if (/^\/(admin|api|receipts|licenses|static|sw\.js|manifest\.webmanifest)/.test(url.pathname)) return;
       if (url.pathname.startsWith("/therapist/calendar/")) return;
       event.preventDefault();

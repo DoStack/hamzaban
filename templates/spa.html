@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load assets %}
 
 {% block title %}هم‌زبان{% endblock %}
 {% block body_class %}{% if spa_app != "site" %}app-shell{% endif %}{% endblock %}
@@ -14,5 +14,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{% static 'build/app.js' %}"></script>
+<script type="module" src="{% versioned 'build/app.js' %}"></script>
 {% endblock %}

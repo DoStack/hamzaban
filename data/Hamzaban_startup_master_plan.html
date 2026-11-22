@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="hamzaban-document" content="startup-master-plan">
+  <title>برنامه اصلی استارتاپ | هم‌زبان</title>
+  <link rel="icon" href="Hamzaban_roadmap_v1.svg" type="image/svg+xml">
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eef3f1;
+  --surface: #ffffff;
+  --ink: #17241f;
+  --muted: #5c6e67;
+  --line: #dce6e1;
+  --accent: #3aa58c;
+  --accent-ink: #1d6b58;
+  --soft: #e5f5f0;
+  --warn: #8a5a12;
+  --warn-bg: #fff6e8;
+  --danger: #8d3434;
+  --danger-bg: #fdeeee;
+  --info: #1f5874;
+  --info-bg: #e8f3f8;
+  --shadow: 0 10px 30px rgba(23, 42, 36, 0.05);
+  --radius: 18px;
+  --nav: 252px;
+  --side: 200px;
+  --font: "پیدا", Vazirmatn, "Vazirmatn", Tahoma, sans-serif;
+  --en: Inter, "Segoe UI", sans-serif;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101614;
+  --surface: #18211e;
+  --ink: #e7f0ec;
+  --muted: #a3b5ad;
+  --line: #2b3a35;
+  --accent: #69d3b6;
+  --accent-ink: #c6f6e8;
+  --soft: #1b3330;
+  --warn: #f0c27a;
+  --warn-bg: #3a2d18;
+  --danger: #f0b4b4;
+  --danger-bg: #3a2222;
+  --info: #b7d7ea;
+  --info-bg: #1a2e3a;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  background:
+    radial-gradient(900px 420px at 100% -10%, rgba(58, 165, 140, 0.16), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  line-height: 1.75;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.skip {
+  position: absolute; inset-inline-start: 12px; top: -40px; background: var(--accent); color: #fff; padding: 8px 12px; z-index: 5;
+}
+.skip:focus { top: 8px; }
+.app { display: grid; grid-template-columns: var(--nav) minmax(0, 1fr) var(--side); height: 100dvh; }
+.app.is-collapsed { grid-template-columns: minmax(0, 1fr) var(--side); }
+.app.is-collapsed .nav { display: none; }
+.app.hide-context { grid-template-columns: var(--nav) minmax(0, 1fr); }
+.app.is-collapsed.hide-context { grid-template-columns: minmax(0, 1fr); }
+.nav, .context { overflow: auto; background: color-mix(in srgb, var(--surface) 88%, transparent); border-color: var(--line); }
+.nav { border-inline-end: 1px solid var(--line); padding: 20px 14px 32px; }
+.app.is-collapsed .brand-copy, .app.is-collapsed .search, .app.is-collapsed .nav-item span, .app.is-collapsed .sublink { display: none; }
+.context { border-inline-start: 1px solid var(--line); padding: 16px 12px 28px; text-align: start; }
+.brand { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
+.mark {
+  width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--accent); color: #f4fffb; font-weight: 700; flex: none;
+}
+.brand strong { display: block; font-size: 15px; line-height: 1.3; }
+.brand span, .muted, .meta { color: var(--muted); }
+.brand span { font-size: 12px; }
+.kicker { color: var(--accent-ink); font-size: 12px; font-weight: 700; margin: 0 0 6px; }
+.search { display: grid; gap: 6px; margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+.search input, .field, textarea, select {
+  width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 9px 12px;
+}
+.search input:focus, .field:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
+textarea { min-height: 88px; resize: vertical; }
+.nav-group { margin-top: 8px; }
+.nav-item, .sublink, .text-button, .icon-button, .primary, .ghost {
+  border: 0; background: transparent; text-align: start;
+}
+.nav-item, .sublink { display: flex; width: 100%; gap: 8px; align-items: center; border-radius: 12px; padding: 8px 10px; color: var(--ink); }
+.nav-item:hover, .sublink:hover { background: color-mix(in srgb, var(--soft) 70%, transparent); }
+.nav-item.is-active { background: var(--soft); color: var(--accent-ink); font-weight: 700; }
+.sublink.is-active { color: var(--accent-ink); font-weight: 700; }
+.nav-no { width: 1.6rem; flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav-item.is-active .nav-no { color: var(--accent-ink); }
+.nav-title { min-width: 0; }
+.nav-item small { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sublink { margin-inline-start: 16px; width: calc(100% - 16px); color: var(--muted); font-size: 13px; padding-block: 5px; }
+.dot { width: 8px; height: 8px; border-radius: 99px; background: var(--muted); flex: none; }
+.dot.draft, .dot.update { background: #c8882a; }
+.dot.review { background: #3b82b8; }
+.dot.approved { background: var(--accent); }
+.dot.not-started { background: #b7c4be; }
+.workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.top {
+  display: flex; gap: 10px; align-items: center; flex: none; padding: 12px 22px;
+  border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent);
+  z-index: 5; min-height: 64px;
+}
+.top h1 { font-size: 15px; margin: 0; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions { display: flex; gap: 6px; margin-inline-start: auto; overflow-x: auto; }
+.actions button { flex: none; white-space: nowrap; }
+.spacer { flex: 1; }
+.icon-button, .ghost, .primary {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px;
+}
+.icon-button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 12px; }
+.icon-button[aria-expanded="false"], .ghost.is-on { background: var(--soft); color: var(--accent-ink); border-color: transparent; }
+.icon-button svg { display: block; }
+.icon-button .icon-sun { display: none; }
+html[data-theme="dark"] .icon-button .icon-moon { display: none; }
+html[data-theme="dark"] .icon-button .icon-sun { display: block; }
+.primary { background: var(--accent); border-color: var(--accent); color: #07352c; font-weight: 700; }
+html[data-theme="dark"] .primary { color: #06241d; }
+.workspace { min-height: 0; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 28px 32px 80px; }
+.doc { max-width: 880px; }
+.doc:has(.commission) { max-width: 1040px; }
+.app.is-collapsed .doc { max-width: calc(880px + var(--nav)); }
+.app.is-collapsed .doc:has(.commission) { max-width: calc(1040px + var(--nav)); }
+.commission-copy { display: grid; gap: 8px; max-width: 42rem; }
+.commission-figure { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; }
+.session-price { margin: 0; font-size: 64px; line-height: 0.9; color: var(--accent-ink); }
+.commission .bar { height: 22px; }
+.share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.share-tile { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--bg); border-top: 4px solid var(--line); }
+.share-tile span { color: var(--muted); font-size: 12px; }
+.share-tile strong { font-size: 22px; line-height: 1.2; }
+.share-tile.therapist { border-top-color: #3aa58c; }
+.share-tile.clinic { border-top-color: #7d6bb3; }
+.share-tile.marketing { border-top-color: #d39a45; }
+.share-tile.affiliate { border-top-color: #5b8def; }
+.share-tile.hamzaban { border-top-color: #1d6b58; }
+.share-tile.other { border-top-color: #8aa399; }
+.share-tile.gap.is-open { border-top-color: #c45b5b; background: var(--danger-bg); }
+.stat { padding: 12px 14px; border-radius: 14px; background: var(--bg); }
+.stat strong { display: block; font-size: 22px; line-height: 1.3; margin-top: 4px; }
+.hero h2, .page-head h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.35; margin: 0 0 10px; letter-spacing: 0; }
+.doc h2, .context h2 { font-size: 16px; margin: 0 0 8px; }
+.lede { font-size: 18px; line-height: 1.8; margin: 0; max-width: 42rem; }
+.hero { padding-bottom: 8px; }
+.pair { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+.pair span, .pair i {
+  border-radius: 999px; padding: 6px 12px; background: var(--surface); border: 1px solid var(--line); font-style: normal;
+}
+.pair i { background: var(--accent); color: #f4fffb; border-color: transparent; font-weight: 700; }
+.hero-note { margin: 10px 0 0; color: var(--muted); }
+.page-head .meta { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: 18px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.page-head .meta label { display: flex; align-items: center; gap: 8px; width: auto; font-size: 13px; }
+.page-head .meta select, .page-head .meta .field { width: 148px; background: var(--surface); }
+.kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.card, .note, details.block {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+}
+.card h2 { font-size: 16px; }
+.subhead { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.subhead h2 { margin: 0; }
+.prose { border-inline-start: 3px solid var(--line); }
+.prose.kind-confirmed { border-inline-start-color: var(--accent); }
+.prose.kind-draft { border-inline-start-color: #c8882a; }
+.prose.kind-assumption { border-inline-start-color: #3b82b8; }
+.prose.kind-decide { border-inline-start-color: #c45b5b; }
+.stack { display: grid; gap: 14px; }
+.grid-3, .grid-2, .scope-grid { display: grid; gap: 12px; }
+.grid-3, .scope-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.kpi { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--soft) 35%, var(--surface))); }
+.kpi strong, .scope strong { display: block; font-size: 28px; line-height: 1.2; margin-top: 6px; }
+.kpi strong { direction: ltr; unicode-bidi: isolate; color: var(--accent-ink); }
+.scope { text-align: start; transition: border-color 0.15s ease, transform 0.15s ease; }
+.scope:hover { border-color: var(--accent); transform: translateY(-2px); }
+.scope p { margin: 8px 0 12px; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip, .kind {
+  display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 12px;
+  background: var(--soft); color: var(--accent-ink);
+}
+.kind.draft, .chip.warn { background: var(--warn-bg); color: var(--warn); }
+.kind.decide, .chip.danger { background: var(--danger-bg); color: var(--danger); }
+.kind.assumption, .chip.info { background: var(--info-bg); color: var(--info); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: start; vertical-align: top; }
+th { color: var(--muted); font-weight: 650; background: color-mix(in srgb, var(--soft) 55%, var(--surface)); }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--soft) 35%, transparent); }
+.bar { display: flex; height: 16px; border-radius: 99px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+.bar span { display: block; height: 100%; }
+.bar .therapist { background: #3aa58c; }
+.bar .clinic { background: #7d6bb3; }
+.bar .marketing { background: #d39a45; }
+.bar .affiliate { background: #5b8def; }
+.bar .hamzaban { background: #1d6b58; }
+.bar .other { background: #8aa399; }
+.bar .gap { background: repeating-linear-gradient(135deg, #e7b4b4, #e7b4b4 4px, transparent 4px, transparent 8px); }
+.formula { font-family: var(--en); direction: ltr; text-align: left; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 13px; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.notice { border-inline-start: 3px solid var(--warn); }
+details.block summary { cursor: pointer; font-weight: 700; }
+.rail-block { margin: 0 0 18px; }
+.rail-block h2 { font-size: 12px; color: var(--muted); font-weight: 700; }
+.context .mini { font-size: 13px; margin: 0 0 8px; line-height: 1.6; }
+.context button.linkish { display: block; width: 100%; text-align: start; background: none; border: 0; color: var(--ink); padding: 5px 0; border-radius: 8px; }
+.context button.linkish:hover { color: var(--accent-ink); }
+.field-block { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+.field-block .field, .field-block select, .work-controls select, .work-controls .field { min-height: 40px; background: var(--bg); }
+.model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.model-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.model-card.is-discussed { background: linear-gradient(180deg, color-mix(in srgb, var(--soft) 75%, var(--surface)), var(--surface)); }
+.model-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.model-head h2 { margin: 0; }
+.model-result { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.model-result strong { color: var(--accent-ink); font-size: 18px; }
+.total-band { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 18px; border-radius: 18px; background: #14362e; color: #f3fbf8; }
+.total-band strong { display: block; font-size: 26px; line-height: 1.2; }
+.total-band span, .total-band p { margin: 0; color: #c9e4db; }
+.work-list, .decision-list, .question-list, .risk-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.work, .decision, .question, .risk { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--bg) 46%, var(--surface)); }
+.work.priority-high { border-inline-start: 3px solid var(--accent); }
+.work.priority-medium { border-inline-start: 3px solid #c8882a; }
+.work.priority-low { border-inline-start: 3px solid var(--line); }
+.work-top, .decision-top, .question { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.work-title { margin: 0; font-size: 15px; line-height: 1.65; }
+.work-controls, .decision-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.empty { color: var(--muted); }
+dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); width: min(520px, calc(100% - 24px)); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+.row-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+#print-root { display: none; }
+@media (max-width: 1100px) {
+  .app, .app.is-collapsed, .app.hide-context, .app.is-collapsed.hide-context { grid-template-columns: 1fr; }
+  .app.show-nav::before {
+    content: ""; position: fixed; inset: 0; background: rgba(16, 24, 21, 0.38); z-index: 3;
+  }
+  .app.is-collapsed .nav { display: block; }
+  .nav, .context { position: fixed; inset-block: 0; width: min(320px, 88vw); z-index: 4; background: var(--surface); }
+  .nav { inset-inline-start: 0; transform: translateX(110%); }
+  html[dir="ltr"] .nav { transform: translateX(-110%); }
+  .context { inset-inline-end: 0; transform: translateX(-110%); }
+  html[dir="ltr"] .context { transform: translateX(110%); }
+  .app.show-nav .nav, .app.show-context .context { transform: none; box-shadow: var(--shadow); }
+  .actions { max-width: 52vw; }
+  main { padding: 20px 16px 72px; }
+  .kpi-grid, .model-grid { grid-template-columns: 1fr; }
+  .total-band { grid-template-columns: 1fr; }
+  .hero h2, .page-head h2 { font-size: 28px; }
+}
+@media print {
+  .app { display: none !important; }
+  #print-root { display: block; padding: 12px; }
+  #print-root .card, #print-root details.block { break-inside: avoid; }
+}
+
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">رفتن به محتوا</a>
+  <div id="app"></div>
+  <script type="application/json" id="plan-default">{"version":9,"currency":"USD","updated":"2026-11-22","sections":[{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["گسترش به کوچینگ، موسیقی یا تدریس هنوز فرض است. Dicepire و Chamedoon پروژه‌های جدا هستند، نه زمینه همین محصول."],"options":["ادامه فقط با تراپی تا مدل جلسه روشن شود","هم‌زمان تعریف پیشنهاد کلینیک، بدون ساختن آن"],"related":["vision","business","product","execution"],"history":[{"date":"2026-11-22","text":"هدف ۱۰۰۰ کاربر آذر برای Chamedoon Home و Bar در نمای کلی آمد."},{"date":"2026-11-22","text":"تقویم اجرا تا بهمن در نمای کلی آمد."},{"date":"2026-11-22","text":"تصویر بزرگ جلسه یک‌به‌یک ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"overview","number":"00","title":"نمای کلی","description":"تصویر بزرگ: سکوی جلسه یک‌به‌یک. مسیر اول: درمانگر و مراجع.","summary":"هم‌زبان یک نرم‌افزار است برای جلسه یک‌به‌یک بین کسی که خدمت می‌دهد و کسی که خدمت می‌گیرد. هوش مصنوعی قرار است این رابطه را سامان بدهد. شروع با جلسه درمانگر و مراجع است.","current":"تقویم هم‌زبان از ۱۵ آذر تا ۳۰ بهمن ثبت شده است. Chamedoon Home و Chamedoon Bar در آذر هدف ۱۰۰۰ کاربر دارند و این عدد تقسیم نشده. بودجه تبلیغ، نام بازی‌ها، مبلغ هزینه‌ها، و سهم افراد هنوز داده نشده.","goals":["جدا نگه‌داشتن کار جاری هم‌زبان از پروژه‌های بعدی","دیدن کار هر نفر بدون ساختن مسئولیت جعلی","نگه‌داشتن مدل درآمد به‌عنوان برآورد، نه واقعیت"],"subsections":[{"id":"concept","title":"مفهوم","kind":"confirmed","text":"موضوع سکو جلسه یک‌به‌یک است: یک خدمت‌دهنده و یک خدمت‌گیرنده. مدل جاری B2C همین جلسه است. وایت‌لیبل B2B برای بعد مانده و هنوز موضوع اصلی نیست."},{"id":"stage","title":"مرحله","kind":"draft","text":"شروع با جلسه درمانگر و مراجع است. زمینه‌های دیگر جلسه یک‌به‌یک، و پروژه‌های Dicepire و Chamedoon، بعد از این شروع می‌آیند. هوش مصنوعی در قصد محصول برای سامان دادن رابطه دو طرف است؛ در کار امروز بیشتر در ساخت نرم‌افزار استفاده شده، نه به‌عنوان لایه آماده رابطه."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["تراپی بهترین زمینه شروع است، چون در گفتگوی بنیان‌گذاران انتخاب شده، نه چون اندازه بازار اندازه‌گیری شده است."],"options":["تمرکز بر درمانگر مستقل","شروع از چند کلینیک","هر دو، با یک عرضه محدود"],"related":["market","product","marketing"],"history":[{"date":"2026-11-22","text":"چشم‌انداز سرویس، رضایت داده، و وایت‌لیبل ثبت شد."},{"date":"2026-11-22","text":"چشم‌انداز از توضیح تیم پر شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"vision","number":"01","title":"چشم‌انداز و استراتژی","description":"جهت داده‌شده توسط تیم. متن رسمی مأموریت هنوز جدا داده نشده.","summary":"تصویر بزرگ این است که نرم‌افزار، با هوش مصنوعی، رابطه بین خدمت‌دهنده و خدمت‌گیرنده را در یک جلسه یک‌به‌یک سامان بدهد. شروع این تصویر، درمانگر و مراجع است.","current":"جمله ارزش هنوز پیش‌نویس است. جایگاه بازار، شهر و استراتژی عرضه تصمیم باز هستند.","goals":["یک جمله ارزش قابل آزمون برای مراجع و برای درمانگر","فهرست تمایزهایی که باید رد یا تأیید شوند"],"subsections":[{"id":"vision","title":"چشم‌انداز","kind":"confirmed","text":"هم‌زبان سکوئی است برای جلسه یک‌به‌یک. یک طرف خدمت را می‌دهد و طرف دیگر آن را می‌گیرد. نرم‌افزار با هوش مصنوعی این رابطه را سامان می‌دهد."},{"id":"mission","title":"مأموریت","kind":"decide","text":"متن کوتاه مأموریت هنوز جدا نوشته نشده. جهت همین است: شروع با درمانگر و مراجع، و ماندن روی جلسه یک‌به‌یک."},{"id":"problem","title":"بیان مسئله","kind":"draft","text":"پیدا کردن متخصص، دیدن صلاحیت، فهم قیمت، هماهنگ کردن وقت و پرداخت در ایران پراکنده است. شدت این مسئله در شهرهای مختلف سنجیده نشده است."},{"id":"customers","title":"مشتری هدف","kind":"draft","text":"در شروع، خدمت‌دهنده درمانگر است و خدمت‌گیرنده مراجع. کلینیک و زمینه‌های دیگر هنوز اولویت این شروع نیستند."},{"id":"value","title":"ارزش پیشنهادی","kind":"draft","text":"برای مراجع: پیدا کردن، سنجیدن، رزرو و پیگیری جلسه. برای متخصص: دیده شدن، مدیریت وقت و دریافت وجه. برای کلینیک: توزیع و دیده‌شدن ارجاع و سهم. هر سه جمله پیش‌نویس‌اند."},{"id":"position","title":"جایگاه","kind":"decide","text":"هنوز انتخاب نشده که هم‌زبان ابزار نوبت‌دهی درمانگر است، بازارگاه مقایسه متخصص است، یا لایه توزیع کلینیک. این انتخاب بقیه سند را عوض می‌کند."},{"id":"advantage","title":"مزیت رقابتی","kind":"assumption","text":"کشف ساده‌تر، پروفایل قابل اعتماد، رزرو راحت، قیمت شفاف، تقویم بهتر و پرداخت ساده‌تر به‌عنوان تمایز مطرح شده‌اند. هیچ‌کدام هنوز با شواهد مشتری تأیید نشده است."},{"id":"short","title":"هدف کوتاه‌مدت","kind":"draft","text":"شروع: جلسه درمانگر و مراجع روی همین نرم‌افزار. هدف عددی این شروع هنوز داده نشده."},{"id":"long","title":"هدف بلندمدت","kind":"draft","text":"چشم‌انداز بعدی: نرم‌افزار به‌عنوان سرویس برای خدمت مرتبط با درمان. هوش مصنوعی کمک می‌کند و در صورت نیاز کاربر به درمانگر انسان وصل می‌شود. داده جلسه فقط با رضایت به کار می‌رود. فروش وایت‌لیبل ممکن است. این چشم‌انداز هنوز تعهد نسخه اول نیست."},{"id":"assumptions","title":"فرض‌های استراتژیک","kind":"assumption","text":"تقاضا برای رزرو دیجیتال در بازار اول وجود دارد. درمانگر حاضر است بخشی از ارزش جلسه را برای توزیع و ابزار بدهد. این دو جمله باید تحقیق شوند."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["مدل تخمین با ورودی خالی شروع می‌شود تا عدد ساختگی به‌جای واقعیت ننشیند."],"options":["تحقیق کیفی با درمانگرها قبل از هر عدد","برآورد بالا به پایین فقط پس از تعریف شهر"],"related":["vision","business","marketing"],"history":[{"date":"2026-11-22","text":"رقم کاری ۱۰۰ هزار جلسه در روز و سقف سهم ۰٫۵٪ ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"market","number":"02","title":"بازار و رقابت","description":"بازار اولیه: خدمات تراپی و سلامت روان در ایران. اندازه بازار وارد نشده است.","summary":"دو عدد را قاطی نکنید: ۴۴٬۵۰۰ درمانگر برای استخراج از یک سایت به مهتاب سپرده شده. برآورد گفتگوی بازار، ۴۰٬۰۰۰ پروانه نقل‌شده و حدود ۳۰٬۰۰۰ درمانگر فعال در سناریوی پایه است.","current":"منبع تحقیق، تعداد درمانگر، تقاضای مراجع و فهرست رقیب در سند نیست. رقیب را بدون منبع اضافه نکنید.","goals":["فرمول یکسان برای حجم جلسه و ارزش بازار","جدا کردن مشاهده از حدس"],"subsections":[{"id":"overview","title":"تصویر بازار","kind":"confirmed","text":"بازار اولیه خدمات سلامت روان و تراپی در ایران است. عدد جمعیت درمانگر یا مراجع در این سند ثبت نشده است."},{"id":"geo","title":"بخش جغرافیایی","kind":"decide","text":"کشور شروع ایران است. شهر شروع تصمیم باز است. گسترش بعدی باید جداگانه ارزیابی شود."},{"id":"segments","title":"بخش‌های مشتری","kind":"draft","text":"مراجع جوینده جلسه، درمانگر، و بعداً کلینیک. بخش‌بندی سنی، نوع مسئله یا آنلاین و حضوری هنوز ساخته نشده است."},{"id":"sizing","title":"اندازه بازار","kind":"assumption","text":"رقم کاری فعلی حدود ۱۰۰٬۰۰۰ جلسه درمان در روز در ایران است. سقف سهم هدف هم‌زبان ۰٫۵٪ است. ضرب این دو، ۵۰۰ جلسه در روز برای هم‌زبان می‌شود. تعداد دقیق جلسه روزانه هنوز باز است و این رقم جای آن آمار را نمی‌گیرد. جدول برآورد گفتگو سر جایش است و با این رقم کاری یکی نشده."},{"id":"supply","title":"عرضه درمانگر","kind":"decide","text":"استخراج ۴۴٬۵۰۰ درمانگر از سایت کار مهتاب است. این عدد فهرست یک سایت است، نه تعداد پروانه کشور. رقم ۴۰٬۰۰۰ پروانه در گفتگو به سازمان نظام روان‌شناسی نسبت داده شده و اینجا دوباره تأیید نشده است."},{"id":"demand","title":"تقاضای مراجع","kind":"decide","text":"حجم مراجع جوینده جلسه و دلیل انتخاب کانال آنلاین ثبت نشده است."},{"id":"frequency","title":"تکرار جلسه","kind":"assumption","text":"تراپی اغلب بیش از یک جلسه است، ولی تعداد جلسه هر مراجع در این سند فرض نشده است."},{"id":"competitors","title":"رقبا","kind":"decide","text":"نام رقیب، قیمت و ضعف آن‌ها فقط با منبع اضافه شود. جدول پایین خالی است."},{"id":"opportunities","title":"فرصت‌ها","kind":"assumption","text":"اگر هماهنگی وقت و اعتماد به متخصص واقعاً سخت باشد، یک مسیر واحد می‌تواند مفید باشد. این فرصت باید با گفتگو با درمانگر و مراجع سنجیده شود."},{"id":"risks","title":"ریسک بازار","kind":"assumption","text":"شهر نامشخص، عادت پرداخت، و حساسیت موضوع سلامت می‌توانند پذیرش را کند کنند. احتمال این‌ها اندازه‌گیری نشده است."},{"id":"sources","title":"منابع","kind":"draft","text":"منبع مدل بازار همان گفتگوی مشترک است. رقبا هنوز بدون مشاهده وارد نمی‌شوند. کار جدا: بنچمارک رقبا، و جمع کردن گروه‌ها و کانال‌ها برای تبلیغ و برای پست‌های مرتبط."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["سهم کلینیک در مدلی آمده که موجودیت کلینیک هنوز در محصول نیست."],"options":["یک دلار باقی‌مانده به درمانگر برگردد","به کمیسیون هم‌زبان اضافه شود","صندوق ذخیره کیفیت یا پرداخت شود","قیمت جلسه ۱۱ دلار شود و سهم‌ها ثابت بمانند"],"related":["finance","product","operations"],"history":[{"date":"2026-11-22","text":"دلار باقی‌مانده سهم هم‌زبان شد. مدل ۲۰ واحدی با ۶ واحد هم‌زبان ثبت شد."},{"date":"2026-11-22","text":"پنج مدل درآمد ممکن کنار کمیسیون جلسه اضافه شد."},{"date":"2026-11-22","text":"فروش B2B2C برای ۱۵ دی ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"business","number":"03","title":"مدل کسب‌وکار و درآمد","description":"کمیسیون جلسه مدل اصلیِ بحث‌شده است. مدل‌های دیگر ممکن‌اند و در یک نما کنار هم حساب می‌شوند.","summary":"دو تقسیم روی میز است. مدل ۱۰ دلاری: ۵ درمانگر، ۱ کلینیک، ۱ بازاریابی، ۱ معرفی، ۲ هم‌زبان. دلاری که قبلاً بدون تخصیص بود سهم هم‌زبان شد. مدل ۲۰ واحدی جداست: ۱۰ درمانگر، ۴ کلینیک، ۶ هم‌زبان.","current":"محصول فعلی کمیسیون را کم نمی‌کند. پرداخت مسیر رسید آفلاین است: مراجع رسید را می‌فرستد و درمانگر آن را تأیید یا رد می‌کند. تسویه سکوی کارمزد هنوز ساخته نشده است.","goals":["بستن شکاف یک دلار با یک تصمیم صریح","جدا کردن ارزش جلسات از درآمد هم‌زبان و از سود"],"subsections":[{"id":"canvas","title":"بوم مدل","kind":"draft","text":"ارزش: سامان دادن جلسه یک‌به‌یک بین خدمت‌دهنده و خدمت‌گیرنده. در شروع، درمانگر و مراجع. مشتری نسخه اول همین دو نفرند. هوش مصنوعی ابزار سامان این رابطه است، نه یک جریان درآمد جدا."},{"id":"streams","title":"جریان درآمد","kind":"draft","text":"جریان اصلی هنوز کمیسیون جلسه است. در مدل ۱۰ دلاری، سهم هم‌زبان ۲ دلار است چون دلار باقی‌مانده به هم‌زبان داده شد. مدل ۲۰ واحدی بازاریابی و معرفی ندارد: ۱۰ درمانگر، ۴ کلینیک، ۶ هم‌زبان. پنج جریان ممکنِ دیگر سر جایش‌اند: اشتراک، جایگاه ویژه، آزمون، منشی پیشرفته، و دسترسی به هوش مصنوعی. دستیار پیام و تقویم قابلیت دیگری است، نه خود منشی."},{"id":"pricing","title":"قیمت","kind":"draft","text":"۱۰ دلار برای هر جلسه فقط عدد مطرح‌شده است. ارز واقعی بازار ایران و اختیار درمانگر برای تعیین قیمت هنوز تصمیم نشده. در محصول، درمانگر قیمت جلسه دارد."},{"id":"commission","title":"کمیسیون","kind":"draft","text":"در مدل ۱۰ دلاری، کمیسیون هم‌زبان ۲ دلار از ۱۰ دلار است. مدل ۲۰ واحدی جدا بحث شده: از ۲۰ واحد، ۶ واحد برای هم‌زبان، ۱۰ برای درمانگر و ۴ برای کلینیک. هیچ‌کدام هنوز سیاست محصول نیستند."},{"id":"unit","title":"اقتصاد واحد","kind":"draft","text":"ماشین‌حساب مدل ۱۰ دلاری را نشان می‌دهد. مدل ۲۰ واحدی بالای همان صفحه است و ورودی ماشین‌حساب را عوض نمی‌کند."},{"id":"liquidity","title":"نقدشوندگی بازار","kind":"assumption","text":"بازار دوطرفه بدون درمانگر آماده و مراجع آماده جلسه نمی‌سازد. نسبت مناسب عرضه و تقاضا ناشناخته است."},{"id":"scenarios","title":"سناریوها","kind":"assumption","text":"سناریوهای محافظه‌کار، پایه و خوش‌بینانه در بخش بازار، حجم کل بازار برآوردی‌اند. صد درصد آن بازار، پیش‌بینی هم‌زبان نیست. سهم هم‌زبان هنوز وارد نشده است."},{"id":"assumptions","title":"فرض‌های مالی","kind":"assumption","text":"دلار واحد این مدل است چون بحث اولیه دلاری بوده. تبدیل به ریال، کارمزد پرداخت و مالیات وارد نشده است."},{"id":"roadmap","title":"مسیر درآمد","kind":"draft","text":"۱۵ دی فروش B2B2C است: سازمان می‌خرد و کارمند خدمت تراپی را می‌گیرد. وایت‌لیبل B2B و جلسه رایگان سطح ۱ و ۲ هنوز بدون تاریخ مانده‌اند و با این فروش یکی نشده‌اند."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["حضوری یا آنلاین بودن جلسه پیش‌فرض محصول نیست."],"options":["فقط آنلاین با میت","حضوری با آدرس درمانگر","هر دو، با نوع روی هر وقت"],"related":["technology","operations","execution"],"history":[{"date":"2026-11-22","text":"ماژول فروختنی، چشم‌انداز سرویس، و دستیار پیام و تقویم ثبت شد."},{"date":"2026-11-22","text":"حسابداری ساده به‌عنوان بخش بعدی سامانه ثبت شد، نه کار الان."},{"date":"2026-11-22","text":"تاریخ ۱۵ آذر، ۳۰ آذر و ۱۰ دی روی محصول نشست."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"product","number":"04","title":"محصول و نسخه اول","description":"نقش‌ها و محدوده نسخه اول. وضعیت هر قابلیت نسبت به کد فعلی برچسب خورده، نه به‌عنوان تعهد کامل.","summary":"نقش‌های موجود در محصول مراجع و درمانگر و مدیر پلتفرم‌اند. کلینیک پیشنهاد است. پرداخت آنلاین درگاه نیست. جلسه ویدیویی داخلی ساخته نشده و بعد از تأیید رسید، پیوند گوگل‌میت ساخته می‌شود.","current":"تا ۱۵ آذر وب‌سایت بازطراحی می‌شود، با خلاصه‌سازی، ضبط و پروفایل جلسه، و آزمون کاربردپذیری با درمانگر و مراجع. ساخت این وب‌سایت با محمد است. ۳۰ آذر آزمون واقعی، آزمون هوش مصنوعی و ضبط جلسه است. ۱۰ دی چند بازی تراپی به برنامه اضافه می‌شود.","goals":["فهرست ضروری و غیرضروری برای نسخه اول","تصمیم‌های باز محصول قبل از ساخت بیشتر"],"subsections":[{"id":"pvision","title":"چشم‌انداز محصول","kind":"confirmed","text":"محصول نرم‌افزاری است که دو نفر را در یک جلسه به هم وصل و هماهنگ می‌کند. در نسخه شروع، این دو نفر درمانگر و مراجع‌اند. نقش هوش مصنوعی در سامان دادن همین رابطه است، نه ساختن یک گفتگوی عمومی."},{"id":"personas","title":"پرسونا","kind":"draft","text":"مراجع جوینده تراپی، درمانگر مستقل، مدیر پلتفرم، و مدیر کلینیک به‌عنوان پرسونای پیشنهادی. مصاحبه ثبت‌شده‌ای در سند نیست."},{"id":"roles","title":"نقش‌ها","kind":"confirmed","text":"نقش‌های پیاده‌شده: مراجع، درمانگر، و مدیر در پنل Unfold. کلینیک نقش محصولی ندارد."},{"id":"journeys","title":"سفرها","kind":"draft","text":"سفر پیشنهادی مراجع: کشف، انتخاب، رزرو، پرداخت، جلسه، پیگیری. امروز پرداخت به‌شکل ارسال رسید است و جلسه آنلاین از راه گوگل‌میت بعد از تأیید درمانگر باز می‌شود."},{"id":"scope","title":"محدوده نسخه اول","kind":"draft","text":"محدوده ۱۵ آذر: وب‌سایت بازطراحی‌شده، خلاصه‌سازی جلسه، ضبط جلسه، پروفایل جلسه، و آزمون کاربردپذیری با درمانگر و مراجع. محمد بازطراحی را پیش می‌برد. آزمون‌کننده جدا نام ندارد."},{"id":"therapist","title":"قابلیت درمانگر","kind":"draft","text":"ثبت‌نام، پروفایل، مدرک، تأیید مدیر، ساعت کاری، نوبت، تاریخچه و قیمت در مسیر فعلی هست. نمای درآمد از رسیدها هست. گفتگوی داخل محصول نیست."},{"id":"client","title":"قابلیت مراجع","kind":"draft","text":"ثبت‌نام، ورود، پروفایل، دیدن درمانگر تأییدشده، رزرو و رسید هست. فیلتر پیشرفته، پرداخت درگاهی و سیاست کامل لغو هنوز بسته نشده‌اند."},{"id":"clinic","title":"قابلیت کلینیک","kind":"assumption","text":"پروفایل کلینیک، نسبت درمانگر و کلینیک، رزرو وابسته، سهم درآمد و گزارش تسویه پیشنهادند و در کد نیستند."},{"id":"admin","title":"قابلیت مدیر","kind":"draft","text":"صف تأیید درمانگر، کاربران، رزرو، رسید و اعلان در مدیر هست. تنظیم کمیسیون، تسویه، تیکت پشتیبانی و تحلیل عملیاتی کامل نیست."},{"id":"later","title":"خارج از نسخه اول","kind":"draft","text":"چشم‌انداز بعدی: نرم‌افزار به‌عنوان سرویس، درمان با کمک هوش مصنوعی، وصل کردن به درمانگر انسان وقتی لازم است، استفاده از داده جلسه فقط با رضایت، و فروش وایت‌لیبل. قابلیت‌ها ماژول فروختنی باشند. دستیار پیام و تقویم جدا از منشی پیشرفته است. ۱۰ دی چند بازی تراپی است. ۱۵ دی فروش B2B2C است. جلسه رایگان سطح ۱ و ۲ هنوز بدون تاریخ است."},{"id":"roadmap","title":"نقشه محصول","kind":"draft","text":"نقشه کارت‌ها در سند جداگانه نقشه راه است. این بخش جایگزین آن فهرست نیست."},{"id":"requirements","title":"نیازمندی‌ها","kind":"decide","text":"سیاست لغو، بازگشت وجه، آزادی قیمت درمانگر، زمان تسویه و نگهداری یادداشت جلسه باید قبل از تثبیت نیازمندی نوشته شوند."},{"id":"risks","title":"ریسک محصول","kind":"assumption","text":"ساخت ویدیو و پرونده سلامت داخل محصول، سطح حساسیت و هزینه را بالا می‌برد. استفاده از میت این ریسک را کم می‌کند ولی وابستگی می‌سازد."},{"id":"verticals","title":"زمینه‌های بعدی","kind":"assumption","text":"کوچینگ، آموزش ساز، تدریس و خدمات حرفه‌ای دیگر فقط فرض توسعه‌اند."},{"id":"modules","title":"ماژول‌ها","kind":"draft","text":"قابلیت‌ها باید جدا روشن، خاموش، و فروختنی باشند. ساخت این شکل هنوز انجام نشده."},{"id":"assistant","title":"دستیار پیام و تقویم","kind":"draft","text":"دستیار پیام، جابه‌جایی وقت و تقویم یک قابلیت بعدی است. این همان منشی پیشرفته نیست."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["انتخاب میت تصمیم موقت پیاده‌سازی است و می‌تواند بازبینی شود."],"options":["ادامه با میت و تقویم گوگل","ارزیابی سرویس ویدیوی دیگر","ساخت ویدیو داخل محصول، فقط با دلیل مشخص"],"related":["product","legal","operations"],"history":[{"date":"2026-11-22","text":"آزمون هوش مصنوعی برای ۳۰ آذر ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"technology","number":"05","title":"فناوری و معماری","description":"آنچه در مخزن هست، جدا از پیشنهاد. پرونده سلامت نباید در این سند ذخیره شود.","summary":"سامانه با جنگو و پستگرس است. صفحه با قالب جنگو و بخش تعاملی با ری‌اکت ساخته و محلی بسته‌بندی می‌شود. مدیر Unfold است. منطقه زمانی آسیا/تهران است.","current":"احراز هویت جنگو، نقش مراجع و درمانگر، نوبت در مدل Slot و Booking، رسید، اعلان، و اتصال تقویم گوگل پیاده شده‌اند. میزبانی ورسل هدف برنامه‌ریزی‌شده است و استقرار این سند را عوض نمی‌کند.","goals":["توصیف معماری واقعی با اشاره به فایل‌ها","جدا کردن بهبود پیشنهادی از واقعیت"],"subsections":[{"id":"architecture","title":"معماری","kind":"confirmed","text":"سرور جنگو منبع حقیقت رزرو است. رابط در frontend/app.jsx و قالب‌های templates است. تنظیمات در config/settings.py است."},{"id":"frontend","title":"رابط","kind":"confirmed","text":"ری‌اکت ۱۹ با ویت بسته‌بندی می‌شود و خروجی static/build/app.js است. فونت پیدا محلی است. رنگ اصلی #3AA58C است. شبکه بیرونی برای اجرا لازم نیست."},{"id":"backend","title":"بک‌اند","kind":"confirmed","text":"جنگو منطق رزرو، دسترسی و مدیر را نگه می‌دارد. مسیرها در config/urls.py، clients و therapy هستند."},{"id":"database","title":"پایگاه‌داده","kind":"confirmed","text":"پستگرس پایگاه توسعه و استقرار است. تست‌ها روی اسکیولایت موقت اجرا می‌شوند و پایگاه سرویس۴۵ استفاده نمی‌شود."},{"id":"auth","title":"احراز هویت","kind":"confirmed","text":"ورود جنگو است. درمانگر و مراجع نقش جدا دارند و دسترسی رکورد باید سمت سرور بماند. therapy/access.py نقش را چک می‌کند."},{"id":"scheduling","title":"موتور زمان","kind":"confirmed","text":"وقت از ساعت کاری درمانگر ساخته می‌شود. رزرو همزمان یک وقت باید یکی را رد کند. مهلت اطلاع قبلی هم روی لحظه واقعی و هم روی ساعت دیواری تهران اعمال می‌شود."},{"id":"payments","title":"پرداخت","kind":"confirmed","text":"پرداخت فعلی رسید آفلاین است، نه درگاه. درمانگر رسید را قبول می‌کند. کمیسیون خودکار و تسویه بانکی در کد نیست."},{"id":"notifications","title":"اعلان","kind":"confirmed","text":"مدل اعلان هست و برای رویدادهایی مثل آماده‌شدن پیوند جلسه استفاده می‌شود. کانال ایمیل محصولی جدا هنوز انتخاب نشده است."},{"id":"video","title":"جلسه ویدیویی","kind":"draft","text":"بعد از پذیرش رسید، اگر درمانگر گوگل را وصل کرده باشد، رویداد تقویم و پیوند میت ساخته می‌شود. ویدیوی داخلی پیشنهاد است و ساخته نشده. therapy/google_calendar.py."},{"id":"hosting","title":"میزبانی","kind":"draft","text":"اجرای محلی با runserver است. vercel.json جنگو را برای ورسل توصیف می‌کند. استقرار تولید این سند را کامل نمی‌کند و فایل رسانه ممکن است به ذخیره‌سازی سازگار با S3 برود."},{"id":"security","title":"امنیت و حریم","kind":"draft","text":"اطلاعات درمان حساس است. کنترل دسترسی، کمینه کردن داده، رمز در انتقال، نگهداری، گزارش تغییر، نقش‌ها و پشتیبان باید سیاست داشته باشند. گواهی انطباق گرفته نشده است."},{"id":"cicd","title":"انتشار","kind":"draft","text":"اسکریپت scripts/vercel_release.sh مهاجرت و ساخت فرانت را برای استقرار توصیف می‌کند. خط کامل بررسی تولید در این سند ادعا نمی‌شود."},{"id":"monitoring","title":"پایش","kind":"decide","text":"پایش خطا و سنجه محصول هنوز انتخاب نشده است."},{"id":"ai","title":"توسعه با هوش مصنوعی","kind":"draft","text":"۳۰ آذر برای آزمون هوش مصنوعی و ضبط جلسه است. این آزمون است، نه ادعای آماده بودن لایه هوش مصنوعی. امروز هوش مصنوعی در ساخت نرم‌افزار استفاده می‌شود."},{"id":"debt","title":"بدهی فنی","kind":"draft","text":"قالب‌های قدیمی‌تر کنار رابط ری‌اکت مانده‌اند. سیاست واحد برای پرداخت، کلینیک و یادداشت جلسه هنوز به مدل داده تبدیل نشده است."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["تعادل عرضه و تقاضا مهم‌تر از حجم خام بازدید است."],"options":["اول درمانگر","اول یک کلینیک","گروه کوچک از هر دو طرف"],"related":["market","business","kpis"],"history":[{"date":"2026-11-22","text":"بازه محتوا، تبلیغ و افزودن مراجع ثبت شد."},{"date":"2026-11-22","text":"کانال آوینا، شبکه‌های خودی، و برنامه جذب مراجع ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"marketing","number":"06","title":"بازاریابی و رشد","description":"کانال‌های گفته‌شده و مسیر رسیدن مراجع به رزرو. نتیجه کمپین در سند نیست.","summary":"برای دیدن‌شدن، از وب‌سایت و اینستاگرام کلینیک آوینا استفاده می‌شود. هم‌زبان هم باید شبکه خودش را داشته باشد: اینستاگرام، یوتیوب، آپارات و کانال تلگرام. جذب مراجع از همین مسیرها می‌آید، نه از عدد ساختگی.","current":"سایت آوینا avinaclinic.com است و اینستاگرامش Avina.bc2. شبکه‌های خود هم‌زبان هنوز به‌عنوان ساخته‌شده ثبت نشده‌اند. برنامه جذب مراجع پیش‌نویس است. بودجه و مسئول هر شبکه داده نشده.","goals":["استفاده از سایت و اینستاگرام کلینیک آوینا برای رساندن مخاطب به جلسه","ساختن اینستاگرام، یوتیوب، آپارات و کانال تلگرام خود هم‌زبان","یک مسیر مشخص از دیدن محتوا تا شروع رزرو"],"subsections":[{"id":"channels","title":"کانال‌ها","kind":"confirmed","text":"دو لایه کانال. لایه موجود: وب‌سایت کلینیک آوینا به نشانی avinaclinic.com و صفحه اینستاگرام Avina.bc2. لایه خود هم‌زبان که باید داشته باشیم: اینستاگرام، یوتیوب، آپارات و کانال تلگرام. این چهارتا شبکه خودی هنوز در سند به‌عنوان حساب فعال ثبت نشده‌اند."},{"id":"client-plan","title":"برنامه جذب مراجع","kind":"draft","text":"تا ۱۵ آذر مسیر وب‌سایت باید به آزمون کاربردپذیری برسد. جذب گسترده بعد از آزمون واقعی ۳۰ آذر است. ۱ تا ۱۵ دی محتوا و استراتژی، از جمله اینستاگرام آوینا. ۱۵ تا ۳۰ دی تبلیغ برای جذب مراجع. ۱ تا ۳۰ بهمن کاربر تازه در نقش مراجع به سامانه اضافه می‌شود. تعداد مراجع هدف و بودجه تبلیغ خالی است."},{"id":"gtm","title":"ورود به بازار","kind":"draft","text":"ورود از کانال‌های نام‌برده شروع می‌شود، نه از تبلیغ بی‌سقف. شهر شروع هم‌زبان هنوز تصمیم باز است و بودنِ کلینیک آوینا این تصمیم را نمی‌بندد."},{"id":"launch","title":"شروع","kind":"draft","text":"شروع جذب مراجع وقتی معنی دارد که مسیر رزرو و درمانگر آماده هر دو وجود داشته باشند. شبکه را قبل از آن می‌شود ساخت، ولی دعوت گسترده را نه."},{"id":"therapist-acq","title":"جذب درمانگر","kind":"assumption","text":"عرضه باید قبل یا هم‌زمان با تقاضا آماده باشد. کانال جذب درمانگر انتخاب نشده است."},{"id":"client-acq","title":"جذب مراجع","kind":"draft","text":"جذب مراجع از برنامه همین بخش است: سایت و اینستاگرام آوینا، به‌اضافه اینستاگرام، یوتیوب، آپارات و کانال تلگرام خود هم‌زبان. معیار، شروع رزرو است. تعداد مراجع هدف هنوز نیست."},{"id":"clinics","title":"همکاری کلینیک","kind":"draft","text":"استفاده از سایت و اینستاگرام کلینیک آوینا یک کانال بازاریابی است. این با ساختن نقش کلینیک داخل محصول، یا وایت‌لیبل B2B، یکی نیست. آن دو هنوز برای بعد مانده‌اند."},{"id":"seo","title":"جستجو","kind":"assumption","text":"صفحه درمانگر می‌تواند در جستجو دیده شود. اثر آن در ایران اندازه‌گیری نشده است."},{"id":"content","title":"محتوا","kind":"draft","text":"از ۱ تا ۱۵ دی محتوا به وب‌سایت برای وبلاگ و شبکه‌های اجتماعی اضافه می‌شود، و استراتژی محتوا برای وب‌سایت، شبکه‌های خودی، و اینستاگرام کلینیک آوینا استخراج می‌شود. وبلاگ ساختاری مهتاب سر جایش است. تقویم دقیق پست و مسئول این بازه هنوز نیست."},{"id":"referral","title":"معرفی","kind":"draft","text":"در تقسیم دلاری، یک دلار برای معرفی مطرح شده و هنوز تخصیص کل قیمت بسته نشده است. برنامه معرفی فعال نیست."},{"id":"affiliate","title":"وابسته","kind":"draft","text":"معرفی و وابسته در مدل مالی یک سهم دارند. قواعد، پرداخت و جلوگیری از سوءاستفاده نوشته نشده است."},{"id":"paid","title":"تبلیغ پولی","kind":"draft","text":"از ۱۵ تا ۳۰ دی تبلیغ برای جذب مراجع انجام می‌شود. بودجه، کانال خرید، و قیمت هنوز داده نشده. جمع کردن گروه‌ها و قیمت‌ها کار جداست و جایگزین این بازه نیست."},{"id":"retention","title":"بازگشت","kind":"assumption","text":"جلسه بعدی مهم‌ترین نشانه ارزش تراپی است. نرخ بازگشت اندازه‌گیری نشده و هدف عددی ندارد."},{"id":"experiments","title":"آزمایش رشد","kind":"assumption","text":"هر ردیف جدول آزمایش یک فرضیه است تا نتیجه و تصمیم داشته باشد."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["کیفیت نسخه اول بیشتر به اعتماد و درستی نوبت وابسته است تا به حجم ویژگی."],"options":["سیاست لغو یکسان برای همه","سیاست قابل تنظیم توسط درمانگر داخل سقف سکو"],"related":["product","legal","finance"],"history":[{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"operations","number":"07","title":"عملیات و کیفیت","description":"گردش‌کار پیشنهادی. گام‌هایی که در نرم‌افزار هستند از گام‌های هنوز سیاست‌نشده جدا شده‌اند.","summary":"درمانگر از ثبت‌نام به تکمیل پروفایل، بررسی مدرک، تأیید، ساعت کاری و فعال‌شدن می‌رسد. مراجع از کشف به انتخاب، رزرو، رسید، جلسه و پیگیری می‌رسد. هر دو گردش پیشنهادی‌اند و بخشی از آن‌ها در محصول هست.","current":"تأیید درمانگر، ساخت وقت، رزرو، رسید و لغو در کد هست. رد درمانگر، غیبت، شکایت، تخلف و فوریت سیاست مکتوب ندارند.","goals":["گام‌های قابل بحث برای عملیات","تصمیم‌های کیفیت قبل از مقیاس"],"subsections":[{"id":"model","title":"مدل عملیات","kind":"draft","text":"عملیات نسخه اول روی تأیید عرضه‌کننده، درستی تقویم و رسیدگی به رسید است. تیم پشتیبانی جدا تعریف نشده است."},{"id":"onboarding","title":"پذیرش درمانگر","kind":"draft","text":"پیشنهاد: درخواست، تکمیل پروفایل، بررسی مدرک، تأیید، تنظیم ساعت، فعال‌سازی. بررسی مدرک و وضعیت تأیید در مدیر وجود دارد."},{"id":"verification","title":"راستی‌آزمایی","kind":"confirmed","text":"درمانگر تأییدنشده در فهرست عمومی قرار نمی‌گیرد. معیار دقیق قبول مدرک باید مکتوب شود و این سند آن معیار را قانون نمی‌داند."},{"id":"clinic-onboarding","title":"پذیرش کلینیک","kind":"assumption","text":"گردش کلینیک پیشنهادی است و سیستم برای آن ساخته نشده است."},{"id":"support","title":"پشتیبانی مراجع","kind":"decide","text":"کانال پشتیبانی، ساعت پاسخ و سطح خدمت انتخاب نشده است."},{"id":"booking-ops","title":"عملیات رزرو","kind":"confirmed","text":"رزرو یک وقت در برابر تلاش همزمان محافظت شده است. لغو و جابه‌جایی باید برای هر دو طرف مشخص کند که وقت دوباره آزاد می‌شود یا نه."},{"id":"cancellations","title":"لغو","kind":"decide","text":"مهلت اطلاع قبلی برای رزرو هست. سیاست لغو بعد از رزرو، جریمه و آزاد شدن وقت هنوز تصمیم باز است."},{"id":"refunds","title":"بازگشت وجه","kind":"decide","text":"شرایط بازگشت مبلغ رسید تأییدشده نوشته نشده است."},{"id":"settlement","title":"تسویه","kind":"decide","text":"زمان پرداخت سهم درمانگر، کلینیک و سکو تصمیم نشده و فرآیند مالی‌اش ساخته نشده است."},{"id":"disputes","title":"اختلاف","kind":"decide","text":"مرجع رسیدگی به اختلاف مراجع و درمانگر مشخص نیست."},{"id":"quality","title":"کیفیت","kind":"draft","text":"کیفیت پیشنهادی شامل درستی پروفایل، به‌موقع بودن جلسه و رسیدگی به شکایت است. امتیاز کیفیت تعریف نشده است."},{"id":"incidents","title":"رویداد","kind":"decide","text":"قطع جلسه، خطای دسترسی و افشای اطلاعات باید مسیر پاسخ داشته باشند. این مسیر نوشته نشده است."},{"id":"sla","title":"سطح خدمت","kind":"decide","text":"هدف زمانی برای تأیید درمانگر یا پاسخ پشتیبانی تعیین نشده است."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["هیچ جمله این بخش مشاوره حقوقی نیست."],"options":["بازبینی وکیل آشنا با سلامت و داده قبل از جذب عمومی","محدود کردن داده جلسه تا روشن شدن سیاست"],"related":["technology","operations","team"],"history":[{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"legal","number":"08","title":"حقوق، اعتماد و انطباق","description":"این بخش جایگزین نظر حقوقدان و بررسی مقررات ایران نیست. هیچ الزامی اینجا به‌عنوان قانون قطعی نوشته نشده است.","summary":"هویت حقوقی، قرارداد بنیان‌گذاران، توافق درمانگر و مراجع، حریم داده سلامت و مالیات باید بررسی شوند. سند فقط سؤال و ریسک را نگه می‌دارد.","current":"قرارداد، سیاست حریم و مجوز فعالیت در مخزن به‌عنوان سند حقوقی تأییدشده وجود ندارد.","goals":["فهرست سؤال برای بررسی حقوقی ایران","نگه‌داشتن ریسک تا صاحب و وضعیت بگیرند"],"subsections":[{"id":"entity","title":"شخصیت حقوقی","kind":"decide","text":"نوع شرکت و محل ثبت انتخاب نشده است."},{"id":"founders","title":"توافق بنیان‌گذاران","kind":"decide","text":"سهم، نقش و تصمیم‌گیری سه نفر مکتوب نیست. این سند درصد سهام نمی‌سازد."},{"id":"provider","title":"توافق درمانگر","kind":"decide","text":"تعهد پروانه، قیمت، لغو، داده مراجع و قطع همکاری باید در توافق بیاید. متن توافق وجود ندارد."},{"id":"clinic-agreement","title":"توافق کلینیک","kind":"assumption","text":"فقط اگر مدل کلینیک پذیرفته شود لازم می‌شود."},{"id":"terms","title":"شرایط مراجع","kind":"decide","text":"شرایط استفاده و رضایت قبل از رزرو باید نوشته و بازبینی شود."},{"id":"privacy","title":"حریم خصوصی","kind":"decide","text":"سیاست حریم منتشرشده در این سند نیست."},{"id":"health","title":"داده سلامت","kind":"decide","text":"کمترین داده لازم، دسترسی نقش‌محور، انتقال امن، نگهداری و حذف باید طراحی شود. گواهی انطباق ادعا نمی‌شود."},{"id":"consent","title":"رضایت","kind":"decide","text":"رضایت برای رزرو، اعلان، و هر پردازش حساس باید جداگانه تعریف شود."},{"id":"licensing","title":"پروانه حرفه‌ای","kind":"decide","text":"چه مجوزی برای تراپی و برای جلسه از راه دور لازم است باید از منبع رسمی ایران بررسی شود."},{"id":"tax","title":"پرداخت و مالیات","kind":"decide","text":"تکلیف مالیات سکو، درمانگر و سهم معرفی روشن نیست."},{"id":"dispute-law","title":"حل اختلاف","kind":"decide","text":"مرجع و فرآیند اختلاف مشخص نیست."},{"id":"register","title":"دفتر ریسک","kind":"draft","text":"ریسک‌های این بخش در دفتر ریسک سند هم دیده می‌شوند و وضعیتشان باز است."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["ارز مدل جلسه دلار است و هزینه واقعی ممکن است ریالی باشد. نرخ تبدیل وارد نشده."],"options":["اول بستن اقتصاد هر جلسه، بعد حرف از سرمایه","برآورد هزینه سه‌ماهه با فرض برچسب‌خورده"],"related":["business","team"],"history":[{"date":"2026-11-22","text":"مشارکت ۲۵ میلیون تومانی و ردیف‌های هزینه ثبت شد."},{"date":"2026-11-22","text":"دفتر هزینه برای بازپرداخت، و حسابداری بعدی سامانه، ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"finance","number":"09","title":"مالی و سرمایه","description":"دفتر هزینه برای بازپرداخت بعدی. برنامه حسابداری داخل سامانه هنوز ساخته نمی‌شود.","summary":"هر بنیان‌گذار سه ماه، ماهی ۲۵ میلیون تومان برای طرح درمان می‌دهد. جمع دو بنیان‌گذار در سه ماه ۱۵۰ میلیون تومان است. این تومان در ستون دلار دفتر نوشته نمی‌شود. ردیف‌های هزینه: مشارکت، سرور، دامنه، هوش مصنوعی، ابزار کارکنان، تبلیغ، به‌اضافه حقوق و فیلترشکن.","current":"تعهد سرمایه‌گذاری و جدول سهام وجود ندارد.","goals":["حساب ساده باند و مسیر نقد","نبستن سرمایه ساختگی"],"subsections":[{"id":"overview","title":"تصویر مالی","kind":"decide","text":"تا هزینه و موجودی وارد نشود، باند و نقطه سر به سر قابل حساب نیستند."},{"id":"startup-costs","title":"هزینه شروع","kind":"decide","text":"فهرست هزینه تأسیس خالی است."},{"id":"opex","title":"هزینه ماهانه","kind":"confirmed","text":"ردیف‌های دفتر: حقوق پایه، حساب هوش مصنوعی، فیلترشکن، مشارکت بنیان‌گذار، سرور، دامنه، ابزار کارکنان، و تبلیغ. مشارکت هر بنیان‌گذار ماهی ۲۵ میلیون تومان برای سه ماه است. مبلغ دلاری این ردیف‌ها هنوز خالی است."},{"id":"ledger","title":"دفتر بازپرداخت","kind":"confirmed","text":"هدف این دفتر سازمان دادن همه هزینه‌هاست، برای این‌که بعداً به کسی که پرداخته برگردد. نام پرداخت‌کننده و مبلغ هر ردیف خالی است. این صفحه جای همان دفتر است تا وقتی برنامه ساخته شود."},{"id":"accounting-app","title":"حسابداری سامانه","kind":"draft","text":"بعداً یک بخش حسابداری ساده داخل سامانه می‌آید: ثبت هزینه، کسی که پرداخته، و بازپرداخت. الان ساخته نمی‌شود. تا آن روز همین دفتر در سند کافی است."},{"id":"forecast","title":"پیش‌بینی درآمد","kind":"assumption","text":"درآمد کمیسیون با حجم جلسه فرضی عوض می‌شود. آن را پیش‌بینی رسمی ندانید."},{"id":"cash","title":"جریان نقد","kind":"decide","text":"ورود و خروج واقعی نقد ثبت نشده است."},{"id":"burn","title":"سوخت","kind":"draft","text":"سوخت ماهانه برابر جمع ردیف‌هایی است که مبلغ دارند. ردیف خالی صفر حساب نمی‌شود و جمع را ناقص نشان می‌دهد."},{"id":"runway","title":"باند","kind":"draft","text":"باند برابر موجودی تقسیم بر سوخت ماهانه است و فقط با هر دو عدد ساخته می‌شود."},{"id":"breakeven","title":"سر به سر","kind":"draft","text":"سر به سر وقتی معنی دارد که هزینه کامل و کمیسیون هر جلسه هر دو معلوم باشند. هزینه کامل هنوز نیست."},{"id":"funding","title":"نیاز سرمایه","kind":"draft","text":"منبع گفته‌شده برای سه ماه اول، مشارکت خود بنیان‌گذاران است: هر نفر ماهی ۲۵ میلیون تومان. این جذب سرمایه بیرونی نیست."},{"id":"cap","title":"جدول سهام","kind":"decide","text":"سعید و محمد بنیان‌گذارند. مهتاب، امیر و ابی همکارند. درصد سهام هیچ‌کس ثبت نشده و اینجا پیشنهاد نمی‌شود."},{"id":"rounds","title":"سناریوی سرمایه","kind":"decide","text":"سناریوی سرمایه‌گذار ساخته نشده است."},{"id":"risks","title":"ریسک مالی","kind":"assumption","text":"شکاف یک دلار، کارمزد پرداخت و هزینه جذب می‌توانند کمیسیون را از بین ببرند. اندازه اثرشان حساب نشده است."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["خانه خالی RACI یعنی نامشخص، نه یعنی همه مسئول‌اند."],"options":["اجماع برای قیمت، سهام و داده سلامت","تصمیم روزمره با یک مسئول مشخص"],"related":["legal","execution"],"history":[{"date":"2026-11-22","text":"گزارش دو بار در هفته و جلسه‌های شکاری ثبت شد."},{"date":"2026-11-22","text":"هدف کاربر آذر برای Chamedoon Home و Chamedoon Bar ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"team","number":"10","title":"تیم و حکمرانی","description":"سه بنیان‌گذار. نام، عنوان، سهم و مسئولیت اختصاص داده نشده است.","summary":"پنج نفر. کار افراد روی پروژه‌ها باید در یک تخته شبیه ترلو و در یک گروه تلگرام دیده شود. جلسه روزانه و بازبینی عملکرد جزو نظم تیم است و هنوز برگزارشدن‌شان ثبت نشده.","current":"صاحب چند کار مشخص است. امیر و ابی هنوز کاری در این سند ندارند. این خالی بودن است، نه بی‌نقشی.","goals":["ماتریس مسئولیت با خانه خالی","جلوگیری از نسبت دادن کار به شخص خاص بدون تصمیم"],"subsections":[{"id":"founders","title":"تیم مؤسس","kind":"confirmed","text":"بنیان‌گذاران: Saeed و Mohammad. همکاران: Mahtab، Amir و Ebi. نام‌ها همان‌طور که داده شده ثبت شده‌اند."},{"id":"duties","title":"مسئولیت","kind":"decide","text":"کار سپرده‌شده در جدول کارهاست. ماتریس RACI عمداً خالی است تا نقش دقیق‌تر از این ساخته نشود."},{"id":"equity","title":"سهام","kind":"decide","text":"سهام بین Saeed و Mohammad، و هر ترتیبی با همکاران، تصمیم باز است. درصدی اینجا نوشته نمی‌شود."},{"id":"rights","title":"حق تصمیم","kind":"decide","text":"کدام تصمیم به اجماع هر سه نفر نیاز دارد مشخص نیست."},{"id":"org","title":"ساختار","kind":"draft","text":"پروژه جاری Hamzaban است. Dicepire بعداً است. Chamedoon Home و Chamedoon Bar در آذر ۱۴۰۵ هدف ۱۰۰۰ کاربر دارند. این عدد بینشان تقسیم نشده. بقیه کارهایی که فقط Chamedoon گفته شده‌اند روی خانواده Chamedoon می‌مانند."},{"id":"hiring","title":"استخدام","kind":"decide","text":"نقش استخدامی بعدی انتخاب نشده است."},{"id":"cadence","title":"آهنگ جلسه","kind":"draft","text":"گزارش تیم تازه‌کار دو بار در هفته است، نه دو بار در روز. بازبینی عملکرد هفتگی سر جایش است. جلسه‌های یکشنبه و چهارشنبه بعدازظهر به وقت ایران با شکاری است. ساعت این جلسه‌ها هنوز نیست."},{"id":"comms","title":"ارتباط","kind":"draft","text":"پیشنهاد: تصمیم نهایی فقط وقتی در دفتر تصمیم این سند ثبت شود معتبر است، نه در گفتگوی پراکنده."},{"id":"conflict","title":"اختلاف","kind":"decide","text":"روش حل اختلاف بین بنیان‌گذاران نوشته نشده است."},{"id":"agreements","title":"توافق‌نامه","kind":"decide","text":"توافق محرمانگی، مالکیت فکر و سهام باید جداگانه بررسی حقوقی شود."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["تا رویداد جلسه انجام‌شده تعریف و ثبت نشود، شاخص شمالی قابل اندازه‌گیری نیست."],"options":["شاخص شمالی همین پیشنهاد بماند","شاخص دیگری بعد از گفتگوی بنیان‌گذاران انتخاب شود"],"related":["business","marketing","execution"],"history":[{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"kpis","number":"11","title":"شاخص‌ها و هدف‌ها","description":"تعریف شاخص بدون عدد ساختگی. هدف و مقدار واقعی خالی است.","summary":"شاخص شمالی پیشنهادی، جلسه‌های پرداخت‌شده و انجام‌شده است. این پیشنهاد هنوز تأیید بنیان‌گذاران را ندارد.","current":"سامانه سنجه محصول را به‌صورت داشبورد مدیریتی کامل گزارش نمی‌کند. مقدار واقعی همه شاخص‌ها خالی است.","goals":["تعریف و فرمول هر شاخص","هدف فصلی فقط به‌صورت پیش‌نویس"],"subsections":[{"id":"north","title":"شاخص شمالی","kind":"draft","text":"پیشنهاد: تعداد جلسه‌هایی که هم پرداختشان پذیرفته شده و هم برگزار شده‌اند. ارزش جلسات و ثبت‌نام خام جایگزین این شاخص نیستند."},{"id":"health","title":"سلامت بازار","kind":"draft","text":"تعادل درمانگر فعال و مراجع فعال، و وقتی که واقعاً پر می‌شود. آستانه سلامت تعیین نشده است."},{"id":"acquisition","title":"جذب","kind":"draft","text":"ثبت‌نام مراجع و درمانگر جدید. منبع هر ثبت‌نام هنوز ردیابی محصولی ندارد."},{"id":"activation","title":"فعال‌سازی","kind":"draft","text":"درمانگر وقتی فعال است که تأیید شده و ساعت قابل رزرو دارد. مراجع وقتی فعال است که اولین رزرو را کامل کند. این تعریف پیش‌نویس است."},{"id":"booking","title":"رزرو","kind":"draft","text":"رزرو ساخته‌شده، رزرو انجام‌شده، و نسبت تکمیل. لغو جدا شمرده می‌شود."},{"id":"retention","title":"بازگشت","kind":"draft","text":"نرخ جلسه تکراری بعد از اولین جلسه انجام‌شده. پنجره زمانی هدف هنوز انتخاب نشده است."},{"id":"revenue","title":"درآمد","kind":"draft","text":"ارزش جلسات مجموع مبلغ جلسه‌هاست. درآمد ناخالص کمیسیون فقط سهم هم‌زبان است. سود نیست."},{"id":"provider","title":"عرضه","kind":"draft","text":"درمانگر تأییدشده، ساعت باز، و سهم ساعت پرشده. استفاده از ظرفیت بدون تعریف ساعت قابل عرضه معنی ندارد."},{"id":"ops","title":"عملیات","kind":"draft","text":"زمان تأیید، نرخ بازگشت وجه، شکایت و قطع جلسه. سطح قابل قبول تعیین نشده است."},{"id":"okrs","title":"هدف فصل","kind":"draft","text":"هدف‌های پایین پیش‌نویس‌اند و تصویب نشده‌اند. عدد هدف عمداً خالی است."}]},{"maturity":"draft","owner":"","updated":"2026-11-22","assumptions":["کار بدون مسئول قابل پیگیری نیست، ولی مسئول ساختگی بهتر از خانه خالی نیست."],"options":["هر تصمیم یک صاحب از میان سه بنیان‌گذار","اجماع برای تصمیم‌های وضعیت تصویب‌شده"],"related":["overview","business","legal","team"],"history":[{"date":"2026-11-22","text":"هدف ۱۰۰۰ کاربر آذر برای Chamedoon Home و Chamedoon Bar ثبت شد."},{"date":"2026-11-22","text":"تقویم ۱۵ آذر تا ۳۰ بهمن ثبت شد."},{"date":"2026-11-22","text":"داده تیم و کارها روی این بخش اعمال شد."},{"date":"2026-11-22","text":"نسخه اول این بخش در سند اصلی ثبت شد."}],"id":"execution","number":"12","title":"اجرا و مدیریت تصمیم","description":"کار، تصمیم، سؤال و ریسک زنده. وضعیت‌ها را از همین‌جا عوض کنید.","summary":"تقویم هم‌زبان از ۱۵ آذر تا ۳۰ بهمن سر جایش است. هدف جدا برای آذر: ۱۰۰۰ کاربر برای Chamedoon Home و Chamedoon Bar، بدون تقسیم بین این دو.","current":"صاحب تاریخ‌های تازه هنوز نامشخص است، جز بازطراحی ۱۵ آذر که با محمد است. عدد کاربر، بودجه تبلیغ، و نام بازی‌ها داده نشده.","goals":["یک دفتر تصمیم با وضعیت","یک فهرست کار با مسئول خالی تا خودتان پر کنید"],"subsections":[{"id":"roadmap","title":"نقشه اجرا","kind":"draft","text":"تاریخ‌های هم‌زبان سر جایش است. ۱۵ آذر: وب‌سایت بازطراحی‌شده، خلاصه‌سازی، ضبط، پروفایل جلسه، و آزمون کاربردپذیری. ۳۰ آذر: آزمون واقعی، آزمون هوش مصنوعی، و ضبط جلسه. ۱۰ دی: چند بازی تراپی. ۱ تا ۱۵ دی: محتوا و استراتژی محتوا. ۱۵ دی: فروش B2B2C. ۱۵ تا ۳۰ دی: تبلیغ جذب مراجع هم‌زبان. ۱ تا ۳۰ بهمن: کاربر تازه هم‌زبان در نقش مراجع. هدف دیگر، برای کل آذر ۱۴۰۵: Chamedoon Home و Chamedoon Bar به ۱۰۰۰ کاربر برسند. این ۱۰۰۰ بین دو محصول تقسیم نشده. بودجه تبلیغ و عدد هدف کاربر هم‌زبان هنوز نیست."},{"id":"milestones","title":"نقاط عطف","kind":"draft","text":"آذر ۱۴۰۵ برای ۱۰۰۰ کاربر Chamedoon Home و Chamedoon Bar. ۱۵ آذر ۱۴۰۵، ۳۰ آذر ۱۴۰۵، ۱۰ دی ۱۴۰۵، ۱۵ دی ۱۴۰۵، بازه ۱ تا ۱۵ دی، بازه ۱۵ تا ۳۰ دی، و ۱ تا ۳۰ بهمن ۱۴۰۵ برای کارهای هم‌زبان. ۱۰ دی داخل بازه محتواست و ۱۵ دی هم آخر محتواست، هم روز B2B2C، هم شروع تبلیغ."},{"id":"priorities","title":"اولویت‌ها","kind":"draft","text":"به ترتیب تاریخ: ۱) آذر، ۱۰۰۰ کاربر برای Chamedoon Home و Chamedoon Bar. ۲) ۱۵ آذر، وب‌سایت و آزمون کاربردپذیری. ۳) ۳۰ آذر، آزمون واقعی، هوش مصنوعی و ضبط جلسه. ۴) ۱ تا ۱۵ دی، محتوا و استراتژی محتوا. ۵) ۱۰ دی، بازی تراپی. ۶) ۱۵ دی، فروش B2B2C به سازمان. ۷) ۱۵ تا ۳۰ دی، تبلیغ جذب مراجع. ۸) ۱ تا ۳۰ بهمن، کاربر تازه در نقش مراجع."},{"id":"actions","title":"کارها","kind":"draft","text":"جدول کار پایین منبع فهرست است. وضعیت‌ها: انبار، انجام‌دادنی، در حال انجام، مسدود، انجام‌شده."},{"id":"decisions","title":"دفتر تصمیم","kind":"draft","text":"تصمیم وقتی تصویب‌شده است که وضعیتش را خودتان به تصویب‌شده عوض کنید. متن اولیه یعنی هنوز باز است."},{"id":"questions","title":"سؤال‌های باز","kind":"decide","text":"سؤال بدون پاسخ در نمای کلی هم شمرده می‌شود."},{"id":"risks","title":"دفتر ریسک","kind":"draft","text":"احتمال‌هایی که نمی‌دانیم «نامشخص» مانده‌اند."},{"id":"dependencies","title":"وابستگی","kind":"draft","text":"هدف ۱۰۰۰ کاربر آذر برای Chamedoon Home و Chamedoon Bar است و با کاربر تازه هم‌زبان در بهمن یکی نیست. آزمون ۳۰ آذر به وب‌سایت و ضبطِ ۱۵ آذر وابسته است. تبلیغ ۱۵ تا ۳۰ دی بعد از آزمون واقعی معنی دارد. عدد ۱۰۰۰ بین Home و Bar تقسیم نشده."},{"id":"meetings","title":"یادداشت جلسه","kind":"draft","text":"یادداشت جلسه بنیان‌گذاران را اینجا اضافه کنید. پرونده مراجع را اینجا ننویسید."},{"id":"changelog","title":"تاریخچه تغییر","kind":"confirmed","text":"۱۴۰۵ هنوز برای تاریخ این سند استفاده نشده. تاریخ میلادی نسخه اول ۲۰۲۶-۱۱-۲۲ است."}]}],"market":{"therapists":"","sessionsPerDay":"","daysPerWeek":"","weeksPerYear":"","price":"","adoption":"","capture":""},"finance":{"mode":"fixed","sessionPrice":10,"therapist":5,"clinic":1,"marketing":1,"affiliate":1,"hamzaban":2,"other":0,"dailySessions":"","daysPerWeek":5,"weeksPerYear":48,"scenario":"discussed","illustrative":false},"scenarios":{"conservative":{"label":"محافظه‌کار","illustrative":true,"mode":"fixed","sessionPrice":10,"therapist":5,"clinic":1,"marketing":1,"affiliate":1,"hamzaban":2,"other":0,"dailySessions":5,"daysPerWeek":5,"weeksPerYear":48},"base":{"label":"پایه","illustrative":true,"mode":"fixed","sessionPrice":10,"therapist":5,"clinic":1,"marketing":1,"affiliate":1,"hamzaban":2,"other":0,"dailySessions":20,"daysPerWeek":5,"weeksPerYear":48},"optimistic":{"label":"خوش‌بینانه","illustrative":true,"mode":"fixed","sessionPrice":10,"therapist":5,"clinic":1,"marketing":1,"affiliate":1,"hamzaban":2,"other":0,"dailySessions":50,"daysPerWeek":5,"weeksPerYear":48}},"competitors":[],"expenses":[{"id":"salary","name":"حقوق پایه","monthly":"","payer":""},{"id":"ai","name":"حساب هوش مصنوعی","monthly":"","payer":""},{"id":"filtershekan","name":"فیلترشکن تیم","monthly":"","payer":""},{"id":"founder","name":"مشارکت بنیان‌گذار","payer":"هر بنیان‌گذار","monthly":"","note":"۲۵ میلیون تومان در ماه، برای سه ماه"},{"id":"server","name":"سرور","payer":"","monthly":"","note":""},{"id":"domain","name":"دامنه","payer":"","monthly":"","note":""},{"id":"staff-tools","name":"ابزار کارکنان","payer":"","monthly":"","note":""},{"id":"ads-cost","name":"تبلیغ","payer":"","monthly":"","note":""}],"cash":"","features":[{"id":"f1","area":"مراجع","name":"ثبت‌نام و ورود","moscow":"must","state":"built","owner":""},{"id":"f2","area":"مراجع","name":"پروفایل","moscow":"must","state":"built","owner":""},{"id":"f3","area":"مراجع","name":"دیدن درمانگر تأییدشده","moscow":"must","state":"built","owner":""},{"id":"f4","area":"مراجع","name":"جستجو و فیلتر","moscow":"should","state":"partial","owner":""},{"id":"f5","area":"مراجع","name":"رزرو وقت","moscow":"must","state":"built","owner":""},{"id":"f6","area":"مراجع","name":"پرداخت آنلاین","moscow":"must","state":"missing","owner":""},{"id":"f7","area":"مراجع","name":"رسید آفلاین","moscow":"must","state":"built","owner":""},{"id":"f8","area":"مراجع","name":"جلسه بعدی و قبلی","moscow":"must","state":"built","owner":""},{"id":"f9","area":"مراجع","name":"لغو و جابه‌جایی طبق سیاست","moscow":"should","state":"partial","owner":""},{"id":"f10","area":"مراجع","name":"اعلان","moscow":"should","state":"built","owner":""},{"id":"f11","area":"درمانگر","name":"پروفایل و مدرک و تأیید","moscow":"must","state":"built","owner":""},{"id":"f12","area":"درمانگر","name":"ساعت کاری و نوبت","moscow":"must","state":"built","owner":""},{"id":"f13","area":"درمانگر","name":"قیمت جلسه","moscow":"must","state":"built","owner":""},{"id":"f14","area":"درمانگر","name":"نمای درآمد از رسید","moscow":"should","state":"built","owner":""},{"id":"f15","area":"درمانگر","name":"گفتگو با مراجع","moscow":"could","state":"missing","owner":""},{"id":"f16","area":"مدیر","name":"تأیید عرضه‌کننده و رسیدگی به رسید","moscow":"must","state":"built","owner":""},{"id":"f17","area":"مدیر","name":"تنظیم کمیسیون و تسویه","moscow":"should","state":"missing","owner":""},{"id":"f18","area":"مدیر","name":"تیکت پشتیبانی و تحلیل","moscow":"could","state":"missing","owner":""},{"id":"f19","area":"کلینیک","name":"پروفایل، سهم و گزارش تسویه","moscow":"wont","state":"proposed","owner":""},{"id":"f20","area":"جلسه","name":"ویدیوی داخل محصول","moscow":"wont","state":"missing","owner":""},{"id":"f21","area":"جلسه","name":"پیوند میت بعد از تأیید رسید","moscow":"must","state":"built","owner":""},{"id":"f22","area":"مالی","name":"حسابداری ساده برای هزینه و بازپرداخت","moscow":"could","state":"proposed","owner":""},{"id":"f23","area":"پلتفرم","name":"روشن و خاموش کردن قابلیت به‌صورت ماژول فروختنی","moscow":"should","state":"proposed","owner":""},{"id":"f24","area":"درمانگر","name":"دستیار پیام، جابه‌جایی وقت و تقویم","moscow":"could","state":"proposed","owner":""}],"raci":[{"id":"استراتژی محصول","topic":"استراتژی محصول"},{"id":"مهندسی","topic":"مهندسی"},{"id":"طراحی","topic":"طراحی"},{"id":"بازاریابی","topic":"بازاریابی"},{"id":"مالی","topic":"مالی"},{"id":"عملیات","topic":"عملیات"},{"id":"حقوقی","topic":"حقوقی"},{"id":"همکاری","topic":"همکاری"}],"kpis":[{"id":"فعال بودن درمانگر","name":"فعال بودن درمانگر","definition":"درمانگر تأییدشده با ساعت قابل رزرو","formula":"تعداد در پایان دوره","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"درمانگر تأییدشده","name":"درمانگر تأییدشده","definition":"وضعیت تأیید مدیر","formula":"تعداد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"مراجع فعال","name":"مراجع فعال","definition":"مراجع با حداقل یک رزرو در دوره","formula":"تعداد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"ثبت‌نام مراجع","name":"ثبت‌نام مراجع","definition":"حساب تازه مراجع","formula":"تعداد","period":"هفته","owner":"","target":"","actual":"","status":"defined"},{"id":"تبدیل اولین رزرو","name":"تبدیل اولین رزرو","definition":"رزرو کامل تقسیم بر ثبت‌نام","formula":"درصد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"جلسه انجام‌شده","name":"جلسه انجام‌شده","definition":"جلسه‌ای که برگزار شده است","formula":"تعداد","period":"هفته","owner":"","target":"","actual":"","status":"defined"},{"id":"تکمیل رزرو","name":"تکمیل رزرو","definition":"انجام‌شده تقسیم بر رزرو","formula":"درصد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"رزرو تکراری","name":"رزرو تکراری","definition":"مراجع با جلسه دوم","formula":"درصد","period":"فصل","owner":"","target":"","actual":"","status":"defined"},{"id":"لغو","name":"لغو","definition":"لغوشده تقسیم بر رزرو","formula":"درصد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"استفاده از ظرفیت","name":"استفاده از ظرفیت","definition":"ساعت پر تقسیم بر ساعت قابل رزرو","formula":"درصد","period":"هفته","owner":"","target":"","actual":"","status":"defined"},{"id":"ارزش جلسات","name":"ارزش جلسات","definition":"جمع مبلغ جلسه‌های پذیرفته","formula":"مبلغ","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"درآمد کمیسیون","name":"درآمد کمیسیون","definition":"سهم هم‌زبان، نه ارزش جلسات","formula":"مبلغ","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"نرخ برداشت","name":"نرخ برداشت","definition":"کمیسیون تقسیم بر ارزش جلسات","formula":"درصد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"هزینه جذب","name":"هزینه جذب","definition":"هزینه جذب تقسیم بر مشتری تازه","formula":"مبلغ","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"ارزش عمر","name":"ارزش عمر","definition":"سود ناخالص مورد انتظار هر مشتری","formula":"مبلغ","period":"فصل","owner":"","target":"","actual":"","status":"defined"},{"id":"بازگشت وجه","name":"بازگشت وجه","definition":"مبلغ برگشتی تقسیم بر مبلغ پذیرفته","formula":"درصد","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"رضایت مراجع","name":"رضایت مراجع","definition":"سنجه هنوز طراحی نشده","formula":"امتیاز","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"رضایت درمانگر","name":"رضایت درمانگر","definition":"سنجه هنوز طراحی نشده","formula":"امتیاز","period":"ماه","owner":"","target":"","actual":"","status":"defined"},{"id":"chamedoon-azar","name":"کاربر Chamedoon در آذر","definition":"کاربر Chamedoon Home و Chamedoon Bar","formula":"تعداد","period":"آذر ۱۴۰۵","owner":"","target":"1000","actual":"","status":"defined"}],"okrs":[{"id":"o1","objective":"مسیر رزرو تراپی برای یک گروه کوچک قابل توضیح باشد","key":"شهر، قیمت و سیاست لغو تصمیم داشته باشند","status":"draft"},{"id":"o2","objective":"اقتصاد هر جلسه بدون دلارِ بی‌تخصیص باشد","key":"تصمیم تخصیص ده دلار ثبت شود","status":"draft"},{"id":"o3","objective":"داده سلامت سیاست کمینه داشته باشد","key":"فهرست داده ذخیره‌شده و مدت نگهداری نوشته شود","status":"draft"}],"experiments":[{"id":"e1","hypothesis":"درمانگر مستقل اگر پروفایل و تقویم را در یک جا ببیند، ساعت قابل رزرو ثبت می‌کند.","segment":"درمانگر تراپی","channel":"معرفی مستقیم","metric":"درمانگر با حداقل یک ساعت باز","budget":"","owner":"","status":"backlog","result":"","decision":""},{"id":"e2","hypothesis":"مراجع اگر قیمت و نزدیک‌ترین وقت را ببیند، اولین رزرو را شروع می‌کند.","segment":"مراجع جوینده جلسه","channel":"نامشخص","metric":"شروع رزرو تقسیم بر بازدید پروفایل","budget":"","owner":"","status":"backlog","result":"","decision":""},{"id":"e3","hypothesis":"اگر مسیر از اینستاگرام آوینا به شروع رزرو روشن باشد، مخاطب همان صفحه رزرو را آغاز می‌کند.","segment":"مخاطب صفحه Avina.bc2","channel":"اینستاگرام کلینیک آوینا","metric":"شروع رزرو","budget":"","owner":"","status":"backlog","result":"","decision":""}],"actions":[{"id":"a-site","section":"product","project":"Hamzaban","task":"بازطراحی وب‌سایت تا ۱۵ آذر، با خلاصه‌سازی جلسه، ضبط جلسه و پروفایل جلسه","scope":"محصول","priority":"high","owner":"Mohammad","due":"۱۵ آذر ۱۴۰۵","status":"todo","decision":""},{"id":"a-posthog","section":"technology","project":"Hamzaban","task":"پیکربندی PostHog","scope":"فناوری","priority":"high","owner":"Mohammad","due":"","status":"todo","decision":""},{"id":"a-blog","section":"marketing","project":"Hamzaban","task":"وبلاگ ساختاری که محتوای مرتبط را دوره‌ای بسازد","scope":"بازاریابی","priority":"high","owner":"Mahtab","due":"پایان روز","status":"todo","decision":""},{"id":"a-extract","section":"market","project":"Hamzaban","task":"استخراج ۴۴٬۵۰۰ درمانگر از سایت","scope":"بازار","priority":"high","owner":"Mahtab","due":"","status":"todo","decision":""},{"id":"a-ch-users","section":"operations","project":"Chamedoon","task":"چک‌لیست نحوه افزودن کاربر برای Chamedoon","scope":"عملیات","priority":"high","owner":"Saeed","due":"","status":"todo","decision":""},{"id":"a-ch-mkt","section":"marketing","project":"Chamedoon","task":"استخراج برنامه بازاریابی Chamedoon","scope":"بازاریابی","priority":"high","owner":"Saeed","due":"","status":"todo","decision":""},{"id":"a-board","section":"team","project":"Hamzaban","task":"گروه تلگرام هر پنج نفر و یک تخته کار شبیه ترلو","scope":"تیم","priority":"high","owner":"","due":"","status":"todo","decision":""},{"id":"a-daily","section":"team","project":"Hamzaban","task":"جلسه روزانه تیم","scope":"تیم","priority":"medium","owner":"","due":"","status":"todo","decision":""},{"id":"a-review","section":"team","project":"Hamzaban","task":"بازبینی عملکرد همکاران","scope":"تیم","priority":"medium","owner":"","due":"","status":"backlog","decision":""},{"id":"a-benchmark","section":"market","project":"Hamzaban","task":"بنچمارک بازار و رقبا","scope":"بازار","priority":"medium","owner":"","due":"","status":"todo","decision":""},{"id":"a-docs","section":"execution","project":"Hamzaban","task":"جمع کردن سندها در یک نظام مدیریت سند","scope":"اجرا","priority":"medium","owner":"","due":"","status":"todo","decision":""},{"id":"a-ads","section":"marketing","project":"Hamzaban","task":"جمع کردن گروه‌ها و کانال‌های تبلیغ و استخراج قیمت‌شان","scope":"بازاریابی","priority":"medium","owner":"","due":"","status":"todo","decision":""},{"id":"a-posts","section":"marketing","project":"Hamzaban","task":"جمع کردن گروه‌ها و کانال‌ها برای استخراج پست مرتبط Hamzaban و Chamedoon","scope":"بازاریابی","priority":"medium","owner":"","due":"","status":"todo","decision":""},{"id":"a-free","section":"product","project":"Hamzaban","task":"جلسه رایگان برای درمانگر سطح ۱ و ۲، روی نقشه راه بعدی","scope":"بعداً","priority":"low","owner":"","due":"","status":"backlog","decision":""},{"id":"a-b2b","section":"business","project":"Hamzaban","task":"وایت‌لیبل B2B، روی نقشه راه بعدی","scope":"بعداً","priority":"low","owner":"","due":"","status":"backlog","decision":""},{"id":"a-roadmap","section":"execution","project":"Hamzaban","task":"عددهای نقشه راه هنوز نیست. تاریخ‌ها از ۱۵ آذر تا ۳۰ بهمن ثبت شده‌اند.","scope":"اجرا","priority":"high","owner":"","due":"","status":"todo","decision":""},{"id":"a-avina-web","section":"marketing","project":"Hamzaban","task":"مسیر از وب‌سایت کلینیک آوینا، avinaclinic.com، به رزرو جلسه درمانگر و مراجع","scope":"بازاریابی","priority":"high","owner":"","due":"","status":"todo","decision":""},{"id":"a-avina-ig","section":"marketing","project":"Hamzaban","task":"استفاده از اینستاگرام کلینیک آوینا، Avina.bc2، برای معرفی جلسه و راه رزرو","scope":"بازاریابی","priority":"high","owner":"","due":"","status":"todo","decision":""},{"id":"a-socials","section":"marketing","project":"Hamzaban","task":"ساختن شبکه‌های خود هم‌زبان: اینستاگرام، یوتیوب، آپارات و کانال تلگرام","scope":"بازاریابی","priority":"high","owner":"","due":"","status":"todo","decision":""},{"id":"a-clients","section":"marketing","project":"Hamzaban","task":"اجرای برنامه جذب مراجع از همین کانال‌ها تا شروع رزرو","scope":"بازاریابی","priority":"high","owner":"","due":"","status":"todo","decision":""},{"id":"a-usability","section":"product","project":"Hamzaban","task":"آزمون کاربردپذیری با درمانگر و مراجع روی وب‌سایت بازطراحی‌شده","scope":"محصول","priority":"high","owner":"","due":"۱۵ آذر ۱۴۰۵","status":"todo","decision":""},{"id":"a-realtest","section":"product","project":"Hamzaban","task":"آزمون واقعی با درمانگر و مراجع، آزمون هوش مصنوعی، و ضبط جلسه","scope":"محصول","priority":"high","owner":"","due":"۳۰ آذر ۱۴۰۵","status":"todo","decision":""},{"id":"a-games","section":"product","project":"Hamzaban","task":"افزودن چند بازی تراپی به برنامه","scope":"محصول","priority":"high","owner":"","due":"۱۰ دی ۱۴۰۵","status":"todo","decision":""},{"id":"a-b2b2c","section":"business","project":"Hamzaban","task":"فروش B2B2C به سازمان: کارمند خدمت تراپی را می‌گیرد","scope":"کسب‌وکار","priority":"high","owner":"","due":"۱۵ دی ۱۴۰۵","status":"todo","decision":""},{"id":"a-content-window","section":"marketing","project":"Hamzaban","task":"افزودن محتوای وبلاگ و شبکه اجتماعی، و استخراج استراتژی محتوا برای وب‌سایت، شبکه‌های خودی، و اینستاگرام کلینیک آوینا","scope":"بازاریابی","priority":"high","owner":"","due":"۱ تا ۱۵ دی ۱۴۰۵","status":"todo","decision":""},{"id":"a-ads-window","section":"marketing","project":"Hamzaban","task":"تبلیغ برای جذب مراجع","scope":"بازاریابی","priority":"high","owner":"","due":"۱۵ تا ۳۰ دی ۱۴۰۵","status":"todo","decision":""},{"id":"a-new-clients","section":"marketing","project":"Hamzaban","task":"افزودن کاربر تازه به سامانه در نقش مراجع","scope":"رشد","priority":"high","owner":"","due":"۱ تا ۳۰ بهمن ۱۴۰۵","status":"todo","decision":""},{"id":"a-accounting","section":"finance","project":"Hamzaban","task":"بخش حسابداری ساده در سامانه برای ثبت هزینه و بازپرداخت به کسی که پرداخته","scope":"بعداً","priority":"low","owner":"","due":"","status":"backlog","decision":""},{"id":"a-ch-1000","section":"marketing","project":"Chamedoon","task":"رساندن Chamedoon Home و Chamedoon Bar به ۱۰۰۰ کاربر در آذر ۱۴۰۵. عدد بین Home و Bar تقسیم نشده.","scope":"رشد","priority":"high","owner":"","due":"آذر ۱۴۰۵","status":"todo","decision":""},{"id":"a-gemini","section":"technology","project":"Hamzaban","task":"آزمایش حساب ارزان‌تر Gemini و گزارش کیفیت","scope":"فناوری","priority":"medium","owner":"Saeed","due":"۲ یا ۳ آذر ۱۴۰۵","status":"todo","decision":""}],"decisions":[{"id":"d1","date":"2026-11-22","section":"business","topic":"یک دلار باقی‌مانده هر جلسه","context":"سهم‌های مطرح‌شده ۹ دلار از ۱۰ دلار است. گفتگو این یک دلار را ذخیره قابل تقسیم نامیده، نه درآمد.","options":"برگشت به درمانگر؛ افزودن به کمیسیون؛ ماندن به‌عنوان ذخیره","decision":"یک دلار باقی‌مانده سهم هم‌زبان است.","rationale":"در پی جلسه ۲۱ نوامبر تأیید شد که این دلار به سهم هم‌زبان اضافه شود.","owner":"","impact":"business,finance","status":"approved"},{"id":"d-repeat","date":"2026-11-22","section":"business","topic":"سهم بازاریابی و معرفی در جلسه تکراری","context":"در گفتگو مطرح شد که این دو سهم شاید فقط برای جذب جلسه اول باشند.","options":"روی هر جلسه؛ فقط جلسه اول؛ مدل جدا","decision":"","rationale":"","owner":"","impact":"business","status":"open"},{"id":"d2","date":"2026-11-22","section":"market","topic":"شهر شروع","context":"کشور ایران است و شهر نه.","options":"یک شهر؛ چند شهر؛ بدون محدودیت شهر","decision":"","rationale":"","owner":"","impact":"market","status":"open"},{"id":"d3","date":"2026-11-22","section":"team","topic":"سهام بنیان‌گذاران و همکاران","context":"Saeed و Mohammad بنیان‌گذارند. Mahtab و Amir و Ebi همکارند. درصد داده نشده.","options":"توافق مکتوب بعد از مشاوره","decision":"","rationale":"","owner":"","impact":"team,legal","status":"open"},{"id":"d8","date":"2026-11-22","section":"kpis","topic":"شاخص شمالی","context":"جلسه‌های پرداخت‌شده و انجام‌شده فقط پیشنهاد سند است.","options":"پذیرش پیشنهاد؛ انتخاب شاخص دیگر","decision":"","rationale":"","owner":"","impact":"kpis","status":"discuss"}],"questions":[{"id":"q1","section":"vision","text":"هم‌زبان ابزار درمانگر است یا بازارگاه مقایسه؟","status":"open"},{"id":"q2","section":"vision","text":"عرضه از درمانگر مستقل شروع شود یا از کلینیک؟","status":"open"},{"id":"q3","section":"product","text":"ویدیو داخلی لازم است یا میت کافی است؟","status":"open"},{"id":"q4","section":"product","text":"درمانگر قیمت را آزاد می‌گذارد یا سکو سقف دارد؟","status":"open"},{"id":"q5","section":"product","text":"یادداشت جلسه اصلاً ذخیره شود؟","status":"open"},{"id":"q6","section":"legal","text":"برای جلسه از راه دور چه قاعده‌ای باید بررسی شود؟","status":"open"},{"id":"q7","section":"operations","text":"غیبت، شکایت، تخلف و فوریت را چه کسی رسیدگی می‌کند؟","status":"open"}],"risks":[{"id":"r1","section":"business","risk":"یک دلار هر جلسه بدون صاحب بماند و قیمت با سهم‌ها جور نباشد","category":"مالی","probability":"high","impact":"high","mitigation":"تصمیم صریح قبل از هر پیش‌بینی","owner":"","status":"open"},{"id":"r2","section":"legal","risk":"نگه‌داشتن داده حساس بدون سیاست نگهداری و دسترسی","category":"اعتماد","probability":"unknown","impact":"high","mitigation":"کم کردن داده و بازبینی حقوقی","owner":"","status":"open"},{"id":"r3","section":"market","risk":"شروع بدون شهر مشخص، پیام بازار را پراکنده کند","category":"بازار","probability":"unknown","impact":"medium","mitigation":"تصمیم شهر یا محدوده","owner":"","status":"open"},{"id":"r4","section":"technology","risk":"وابستگی جلسه به حساب گوگلِ درمانگر","category":"فناوری","probability":"medium","impact":"medium","mitigation":"اگر اتصال نباشد جلسه داخل محصول لینک ندارد؛ جایگزین را جدا تصمیم بگیرید","owner":"","status":"open"},{"id":"r5","section":"team","risk":"نبود توافق سهام و تصمیم، اجرای بعدی را قفل کند","category":"تیم","probability":"unknown","impact":"high","mitigation":"توافق مکتوب بدون درصد ساختگی","owner":"","status":"open"},{"id":"r6","section":"marketing","risk":"جذب مراجع قبل از آماده بودن درمانگر","category":"رشد","probability":"unknown","impact":"high","mitigation":"آزمایش عرضه قبل از تبلیغ","owner":"","status":"open"}],"meetings":[],"changelog":[{"date":"2026-11-22","text":"سهم ۲ دلاری هم‌زبان، مدل ۲۰ واحدی با ۶ واحد، سقف ۰٫۵٪، مشارکت ۲۵ میلیون تومان، و گزارش دو بار در هفته ثبت شد."},{"date":"2026-11-22","text":"مدل‌های درآمد: کمیسیون جلسه، اشتراک، جایگاه ویژه، آزمون، منشی پیشرفته، و دسترسی به هوش مصنوعی."},{"date":"2026-11-22","text":"هدف آذر: ۱۰۰۰ کاربر برای Chamedoon Home و Chamedoon Bar، بدون تقسیم بین دو محصول."},{"date":"2026-11-22","text":"دفتر هزینه برای بازپرداخت بعدی مشخص شد. حسابداری سامانه برای بعد ماند."},{"date":"2026-11-22","text":"تقویم: ۱۵ و ۳۰ آذر، بازی و محتوا و B2B2C و تبلیغ در دی، و افزودن مراجع در بهمن."},{"date":"2026-11-22","text":"بازاریابی: استفاده از سایت و اینستاگرام کلینیک آوینا، شبکه‌های خودی، و برنامه جذب مراجع."},{"date":"2026-11-22","text":"تصویر بزرگ ثبت شد: سکوی جلسه یک‌به‌یک، شروع با درمانگر و مراجع، و هوش مصنوعی برای سامان رابطه."},{"date":"2026-11-22","text":"افراد، پروژه‌ها، هزینه تیم، کارها و برآورد بازار گفتگو در سند چیده شد."},{"date":"2026-11-22","text":"نسخه اول برنامه اصلی استارتاپ ساخته شد."}],"people":[{"id":"saeed","name":"Saeed","role":"founder"},{"id":"mohammad","name":"Mohammad","role":"founder"},{"id":"mahtab","name":"Mahtab","role":"employee"},{"id":"amir","name":"Amir","role":"employee"},{"id":"ebi","name":"Ebi","role":"employee"}],"projects":[{"id":"hamzaban","name":"Hamzaban","status":"now","note":"شروع: جلسه یک‌به‌یک درمانگر و مراجع. نرم‌افزار رابطه را با هوش مصنوعی سامان می‌دهد."},{"id":"dicepire","name":"Dicepire","status":"later","note":"بعداً. جزئیات هنوز داده نشده."},{"id":"chamedoon-home","name":"Chamedoon Home","status":"later","note":"هدف آذر ۱۴۰۵: ۱۰۰۰ کاربر برای Chamedoon Home و Chamedoon Bar. این عدد بین دو محصول تقسیم نشده."},{"id":"chamedoon-bar","name":"Chamedoon Bar","status":"later","note":"همان هدف آذر: ۱۰۰۰ کاربر، مشترک با Chamedoon Home، بدون تقسیم بین دو محصول."}],"marketEstimate":{"source":"گفتگوی مشترک «Estimate Iran Therapy Market». لنگر نقل‌شده: حدود ۸۰٬۰۰۰ عضو و ۴۰٬۰۰۰ پروانه، گزارش بهمن ۲۰۲۶ از سازمان نظام روان‌شناسی، به نقل از تسنیم. جمعیت حدود ۹۲٫۴ میلیون، بانک جهانی ۲۰۲۵. بقیه ردیف‌ها فرض مدل‌اند.","note":"این جدول کل بازار برآوردی است، نه حجم هم‌زبان و نه پیش‌بینی درآمد. عدد ۴۴٬۵۰۰ یک کار استخراج از یک سایت است و با این جدول یکی نیست.","populationMillion":92.4,"weeks":46,"days":5,"scenarios":[{"id":"conservative","label":"محافظه‌کار","therapists":24000,"sessionsPerWeek":10,"clientRate":0.02},{"id":"base","label":"پایه","therapists":30000,"sessionsPerWeek":15,"clientRate":0.035},{"id":"optimistic","label":"خوش‌بینانه","therapists":34000,"sessionsPerWeek":20,"clientRate":0.05}]},"revenueModels":[{"id":"subscription","title":"اشتراک درمانگر","payer":"درمانگر","priceLabel":"قیمت اشتراک در ماه","volumeLabel":"تعداد درمانگر مشترک","formula":"تعداد × قیمت ماه","note":"درمانگر برای استفاده از سکو اشتراک می‌دهد. قیمت و تعداد هنوز داده نشده.","price":"","volume":""},{"id":"position","title":"جایگاه ویژه","payer":"درمانگر","priceLabel":"قیمت هر جایگاه در ماه","volumeLabel":"تعداد جایگاه فروخته‌شده","formula":"تعداد جایگاه × قیمت ماه","note":"فروش جایگاه خاص برای درمانگرهایی که می‌خواهند ویژه دیده شوند. تعداد جایگاه و قیمت هنوز نیست.","price":"","volume":""},{"id":"tests","title":"دسترسی به آزمون","payer":"خریدار آزمون","priceLabel":"قیمت هر آزمون","volumeLabel":"تعداد آزمون در ماه","formula":"تعداد آزمون × قیمت","note":"دسترسی برای خریدن و انجام دادن آزمون. خریدار و قیمت هنوز مشخص نشده.","price":"","volume":""},{"id":"secretary","title":"منشی پیشرفته","payer":"درمانگر","priceLabel":"قیمت منشی در ماه","volumeLabel":"تعداد درمانگر","formula":"تعداد × قیمت ماه","note":"منشی پیشرفته یک محصول جدا برای درمانگر است، نه همان اشتراک پایه. قیمت هنوز نیست.","price":"","volume":""},{"id":"ai-access","title":"دسترسی به هوش مصنوعی","payer":"نامشخص","priceLabel":"قیمت دسترسی در ماه","volumeLabel":"تعداد دسترسی","formula":"تعداد × قیمت ماه","note":"دسترسی به قابلیت هوش مصنوعی جدا از کمیسیون جلسه است. چه کسی می‌پردازد هنوز مشخص نشده.","price":"","volume":""}],"marketBaseline":{"dailySessions":100000,"sharePercent":0.5,"note":"رقم کاری. تعداد دقیق جلسه روزانه ایران هنوز باز است."}}</script>
+  <script>
+(function () {
+  const KEY = "hamzaban-plan-data";
+  const THEME_KEY = "hamzaban-plan-theme";
+  const NAV_KEY = "hamzaban-plan-nav";
+  const MATURITY = [
+    ["not-started", "شروع‌نشده"],
+    ["draft", "پیش‌نویس"],
+    ["review", "در بازبینی"],
+    ["approved", "تأییدشده"],
+    ["update", "نیاز به به‌روزرسانی"],
+  ];
+  const KIND = { confirmed: "واقعیت", draft: "پیش‌نویس", assumption: "فرض", decide: "تصمیم باز" };
+  const ACTION = { backlog: "انبار", todo: "انجام‌دادنی", doing: "در حال انجام", blocked: "مسدود", done: "انجام‌شده" };
+  const DECISION = { open: "باز", discuss: "در گفتگو", approved: "تصویب‌شده", rejected: "ردشده", revisit: "بازبینی" };
+  const MOSCOW = { must: "ضروری", should: "لازم", could: "ممکن", wont: "فعلاً نه" };
+  const FEATURE = { built: "موجود", partial: "ناقص", missing: "نیست", proposed: "پیشنهاد" };
+  const PRIORITY = { high: "بالا", medium: "متوسط", low: "کم" };
+  const RISK_P = { unknown: "نامشخص", low: "کم", medium: "متوسط", high: "بالا" };
+
+  const embedded = JSON.parse(document.getElementById("plan-default").textContent);
+  let state = boot(embedded);
+  let query = "";
+  let editing = false;
+  const app = document.getElementById("app");
+
+  function boot(data) {
+    if (data.snapshot) {
+      const copy = structuredClone(data);
+      delete copy.snapshot;
+      localStorage.setItem(KEY, JSON.stringify(copy));
+      return copy;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (valid(saved) && saved.version >= data.version) return saved;
+    } catch (error) {
+      /* keep the embedded original */
+    }
+    return structuredClone(data);
+  }
+
+  function valid(data) {
+    return Boolean(data && data.version >= 1 && Array.isArray(data.sections) && data.sections.length >= 13 && data.finance && data.market);
+  }
+
+  function save() {
+    state.updated = new Date().toISOString().slice(0, 10);
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  }
+
+  function uid(prefix) {
+    return prefix + Math.random().toString(36).slice(2, 8);
+  }
+
+  function sectionById(id) {
+    return state.sections.find((section) => section.id === id) || state.sections[0];
+  }
+
+  function scopes() {
+    return state.sections.filter((section) => section.id !== "overview");
+  }
+
+  function num(value) {
+    if (value === "" || value === null || value === undefined) return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function round2(value) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+
+  function money(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "—";
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
+  }
+
+  function shareDollars(finance) {
+    const price = num(finance.sessionPrice) || 0;
+    const fields = ["therapist", "clinic", "marketing", "affiliate", "hamzaban", "other"];
+    const dollars = {};
+    fields.forEach((field) => {
+      const raw = num(finance[field]) || 0;
+      dollars[field] = finance.mode === "percent" ? round2(price * raw / 100) : round2(raw);
+    });
+    return dollars;
+  }
+
+  function periods(finance) {
+    const daily = num(finance.dailySessions);
+    const days = num(finance.daysPerWeek);
+    const weeks = num(finance.weeksPerYear);
+    if (daily === null || days === null || weeks === null) return null;
+    const weekly = daily * days;
+    const annual = weekly * weeks;
+    return { daily, weekly, monthly: annual / 12, annual };
+  }
+
+  function economics(finance) {
+    const price = num(finance.sessionPrice);
+    const dollars = shareDollars(finance);
+    const allocated = round2(Object.values(dollars).reduce((sum, value) => sum + value, 0));
+    const gap = price === null ? null : round2(price - allocated);
+    const volume = periods(finance);
+    const scale = (perSession) => {
+      if (!volume || price === null) return null;
+      return {
+        daily: perSession * volume.daily,
+        weekly: perSession * volume.weekly,
+        monthly: perSession * volume.monthly,
+        annual: perSession * volume.annual,
+      };
+    };
+    return {
+      price,
+      dollars,
+      allocated,
+      gap,
+      takeRate: price ? dollars.hamzaban / price : null,
+      volume,
+      gmv: scale(price || 0),
+      commission: scale(dollars.hamzaban),
+      payouts: {
+        therapist: scale(dollars.therapist),
+        clinic: scale(dollars.clinic),
+        marketing: scale(dollars.marketing),
+        affiliate: scale(dollars.affiliate),
+        other: scale(dollars.other),
+      },
+    };
+  }
+
+  function marketCalc(input) {
+    const therapists = num(input.therapists);
+    const perDay = num(input.sessionsPerDay);
+    const days = num(input.daysPerWeek);
+    const weeks = num(input.weeksPerYear);
+    const price = num(input.price);
+    const adoption = num(input.adoption);
+    const capture = num(input.capture);
+    if ([therapists, perDay, days, weeks, price, adoption, capture].some((value) => value === null)) return null;
+    const daily = therapists * perDay;
+    const weekly = daily * days;
+    const annual = weekly * weeks;
+    const gmv = annual * price;
+    const platform = gmv * (adoption / 100) * (capture / 100);
+    return { daily, weekly, monthly: annual / 12, annual, gmv, platform };
+  }
+
+  function expenseSummary(items) {
+    const filled = items.filter((item) => num(item.monthly) !== null);
+    const missing = items.length - filled.length;
+    const monthly = filled.reduce((sum, item) => sum + num(item.monthly), 0);
+    return { monthly, missing, known: filled.length };
+  }
+
+  function counts() {
+    const openDecision = (item) => item.status === "open" || item.status === "discuss";
+    const openAction = (item) => item.status !== "done";
+    return {
+      scopes: scopes().length,
+      confirmed: scopes().filter((section) => section.subsections.some((item) => item.kind === "confirmed")).length,
+      approved: scopes().filter((section) => section.maturity === "approved").length,
+      decisions: state.decisions.filter(openDecision).length,
+      actions: state.actions.filter(openAction).length,
+      risks: state.risks.filter((item) => item.impact === "high" && item.status === "open").length,
+      questions: state.questions.filter((item) => item.status === "open").length,
+    };
+  }
+
+  function maturityLabel(value) {
+    return (MATURITY.find((item) => item[0] === value) || MATURITY[1])[1];
+  }
+
+  function options(map, selected) {
+    return Object.entries(map).map(([value, label]) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label)}</option>`).join("");
+  }
+
+  function chip(kind) {
+    return `<span class="kind ${esc(kind)}">${esc(KIND[kind] || kind)}</span>`;
+  }
+
+  function currentId() {
+    const raw = decodeURIComponent(location.hash.replace(/^#/, ""));
+    const [id] = raw.split("/");
+    if (id === "follow") return "follow";
+    return sectionById(id || "overview").id;
+  }
+
+  function attachedSection(sectionId) {
+    if (sectionId) return sectionId;
+    const id = currentId();
+    return id === "follow" ? "" : id;
+  }
+
+  function sectionLabel(id) {
+    const section = state.sections.find((item) => item.id === id);
+    return section ? section.title : "کل سند";
+  }
+
+  function subId() {
+    const raw = decodeURIComponent(location.hash.replace(/^#/, ""));
+    return raw.split("/")[1] || "";
+  }
+
+  function shell() {
+    const collapsed = localStorage.getItem(NAV_KEY) === "1";
+    app.className = `app${collapsed ? " is-collapsed" : ""}`;
+    app.innerHTML = `
+      <aside class="nav" aria-label="بخش‌های سند">
+        <div class="brand"><div class="mark">ه</div><div class="brand-copy"><strong>هم‌زبان</strong><span>جلسه یک‌به‌یک</span></div></div>
+        <label class="search">جستجو<input id="search" type="search" placeholder="عنوان، تصمیم، کار" autocomplete="off"></label>
+        <div id="nav-list"></div>
+      </aside>
+      <div class="workspace">
+        <header class="top">
+          <button class="icon-button" type="button" data-action="nav" aria-label="نوار کناری" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <h1 id="crumb">برنامه اصلی</h1>
+          <div class="actions" id="toolbar-actions">
+          <button class="ghost" type="button" data-action="edit">ویرایش</button>
+          <button class="icon-button" type="button" data-action="theme" aria-label="روشن یا تیره"><svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1"></main>
+      </div>
+      <aside class="context" id="context" aria-label="زمینه بخش"></aside>`;
+    document.getElementById("search").value = query;
+  }
+
+  function renderNav() {
+    const id = currentId();
+    const needle = query.trim();
+    const list = document.getElementById("nav-list");
+    const followOpen = id === "follow";
+    const followBlob = JSON.stringify(state.decisions) + JSON.stringify(state.questions) + JSON.stringify(state.actions);
+    const followItem = !needle || followBlob.includes(needle) || "پیگیری".includes(needle) ? `<div class="nav-group"><button class="nav-item${followOpen ? " is-active" : ""}" type="button" data-go="follow" aria-current="${followOpen ? "page" : "false"}"><i class="dot draft"></i><span class="nav-no"></span><span class="nav-title">پیگیری</span></button>${followOpen ? [["decisions", "تصمیم باز"], ["questions", "سؤال"], ["actions", "کار باز"]].map(([sid, title]) => `<button class="sublink${subId() === sid ? " is-active" : ""}" type="button" data-go="follow/${sid}">${esc(title)}</button>`).join("") : ""}</div>` : "";
+    list.innerHTML = followItem + state.sections.map((section) => {
+      const blob = JSON.stringify(section) + JSON.stringify(relatedRecords(section.id));
+      if (needle && !blob.includes(needle) && !section.title.includes(needle)) return "";
+      const open = section.id === id;
+      const subs = open ? section.subsections.map((item) => `<button class="sublink${subId() === item.id ? " is-active" : ""}" type="button" data-go="${esc(section.id)}/${esc(item.id)}">${esc(item.title)}</button>`).join("") : "";
+      return `<div class="nav-group"><button class="nav-item${open ? " is-active" : ""}" type="button" data-go="${esc(section.id)}" aria-current="${open ? "page" : "false"}"><i class="dot ${esc(section.maturity)}"></i><span class="nav-no">${esc(section.number)}</span><span class="nav-title">${esc(section.title)}</span></button>${subs}</div>`;
+    }).join("") || `<p class="empty">چیزی پیدا نشد.</p>`;
+  }
+
+  function relatedRecords(id) {
+    return {
+      decisions: state.decisions.filter((item) => item.section === id),
+      actions: state.actions.filter((item) => item.section === id),
+      questions: state.questions.filter((item) => item.section === id),
+      risks: state.risks.filter((item) => item.section === id),
+    };
+  }
+
+  function render() {
+    const id = currentId();
+    if (id === "follow") {
+      document.getElementById("crumb").textContent = "پیگیری";
+      document.getElementById("main").innerHTML = followPage();
+      document.getElementById("context").innerHTML = followContext();
+    } else {
+      const section = sectionById(id);
+      document.getElementById("crumb").textContent = section.title;
+      document.getElementById("main").innerHTML = section.id === "overview" ? overview() : article(section);
+      document.getElementById("context").innerHTML = context(section);
+    }
+    renderNav();
+    const target = subId();
+    if (target) document.getElementById("sub-" + target)?.scrollIntoView({ block: "start" });
+  }
+
+  function followPage() {
+    const decisions = state.decisions.filter((item) => item.status === "open" || item.status === "discuss");
+    const questions = state.questions.filter((item) => item.status === "open");
+    const actions = state.actions.filter((item) => item.status !== "done");
+    return `<article class="doc stack">
+      <header class="page-head"><p class="kicker">کل سند</p><h2>پیگیری</h2><p class="lede">تصمیم باز، سؤال و کار باز برای همهٔ بخش‌ها این‌جاست.</p></header>
+      ${decisionTable(decisions, "")}
+      ${questionList(questions, "")}
+      ${actionTable(actions, "")}
+    </article>`;
+  }
+
+  function followContext() {
+    const links = [["decisions", "تصمیم باز"], ["questions", "سؤال"], ["actions", "کار باز"]].map(([sid, title]) => `<button class="linkish" type="button" data-go="follow/${sid}">${esc(title)}</button>`).join("");
+    return `<section class="rail-block"><h2>در این صفحه</h2><div class="mini">${links}</div></section>`;
+  }
+
+  function overview() {
+    const stats = counts();
+    const cards = [
+      ["محدوده‌ها", stats.scopes],
+      ["محدوده با واقعیت ثبت‌شده", stats.confirmed],
+      ["تصمیم باز", stats.decisions],
+      ["کار باز", stats.actions],
+      ["ریسک پر اثر", stats.risks],
+      ["تأیید صریح", `${stats.approved} / ${stats.scopes}`],
+    ];
+    const picture = sectionById("overview");
+    return `<article class="doc stack">
+      <header class="hero"><p class="kicker">برنامه اصلی استارتاپ</p><h2>جلسه یک‌به‌یک</h2>
+      <p class="lede">${esc(picture.summary)}</p>
+      <div class="pair"><span>خدمت‌دهنده</span><i>۱ : ۱</i><span>خدمت‌گیرنده</span></div>
+      <p class="hero-note">شروع این سکو: درمانگر و مراجع</p></header>
+      <div class="kpi-grid">${cards.map(([label, value]) => `<section class="card kpi"><span class="muted">${esc(label)}</span><strong>${esc(value)}</strong></section>`).join("")}</div>
+      <section class="card"><h2>تکمیل سند</h2><p>تکمیل یعنی بلوغ «تأییدشده» که فقط با انتخاب شما ثبت می‌شود. بودنِ متن، بخش را تمام نمی‌کند. ${esc(stats.approved)} محدوده از ${esc(stats.scopes)} تأیید صریح دارند.</p></section>
+      <section class="stack"><h2>دوازده محدوده</h2><div class="scope-grid">${scopes().map((section) => `<button class="card scope" type="button" data-go="${esc(section.id)}"><span class="kicker">${esc(section.number)}</span><strong>${esc(section.title)}</strong><p>${esc(section.description)}</p><span class="chip">${esc(maturityLabel(section.maturity))}</span></button>`).join("")}</div></section>
+      ${peopleTable()}
+      ${projectTable()}
+      <section class="grid-2">
+        <div class="card"><h2>واقعیت‌ها</h2><ul><li>هم‌زبان نرم‌افزار جلسه یک‌به‌یک است. شروع با درمانگر و مراجع است.</li><li>سعید و محمد بنیان‌گذارند. مهتاب، امیر و ابی همکارند. سهم هنوز ثبت نشده.</li><li>هزینه‌ها در دفتر مالی می‌مانند تا بعداً به کسی که پرداخته برگردند. مبلغ و نام پرداخت‌کننده خالی است.</li></ul></div>
+        <div class="card"><h2>تصمیم بعدی</h2><ul>${state.decisions.filter((item) => item.status === "open" || item.status === "discuss").slice(0, 4).map((item) => `<li>${esc(item.topic)}</li>`).join("")}</ul></div>
+      </section>
+      <section class="card"><h2>کار سریع</h2><div class="chips">
+        <button class="primary" type="button" data-action="add-action">کار تازه</button>
+        <button class="ghost" type="button" data-action="add-decision">تصمیم تازه</button>
+        <button class="ghost" type="button" data-go="business">مدل مالی</button>
+        <button class="ghost" type="button" data-go="follow">پیگیری</button>
+      </div></section>
+      <p class="note">این صفحه محل نگهداری پرونده مراجع نیست.</p>
+    </article>`;
+  }
+
+  function article(section) {
+    const edit = editing;
+    return `<article class="doc stack">
+      <header class="page-head">
+        <p class="kicker">${esc(section.number)} · ${esc(maturityLabel(section.maturity))}</p>
+        ${edit ? `<input class="field" data-bind="section:${esc(section.id)}:title" value="${esc(section.title)}">` : `<h2>${esc(section.title)}</h2>`}
+        ${edit ? `<textarea data-bind="section:${esc(section.id)}:description">${esc(section.description)}</textarea>` : `<p class="lede">${esc(section.description)}</p>`}
+        <div class="meta chips">
+          <label>بلوغ <select data-maturity="${esc(section.id)}">${options(Object.fromEntries(MATURITY), section.maturity)}</select></label>
+          <label>مسئول <input class="field" data-bind="section:${esc(section.id)}:owner" value="${esc(section.owner)}" placeholder="نامشخص"></label>
+          <span>به‌روزرسانی ${esc(section.updated || "ثبت نشده")}</span>
+        </div>
+      </header>
+      ${block("خلاصه مدیریتی", section, "summary", true)}
+      ${block("وضعیت فعلی", section, "current", true)}
+      <section class="card"><h2>هدف‌ها</h2><ul>${section.goals.map((goal) => `<li>${esc(goal)}</li>`).join("")}</ul></section>
+      ${section.subsections.filter((item) => !(section.id === "business" && item.id === "commission")).map((item) => `<section class="card prose kind-${esc(item.kind)}" id="sub-${esc(item.id)}"><div class="subhead">${chip(item.kind)}<h2>${esc(item.title)}</h2></div>${edit ? `<textarea data-bind="sub:${esc(section.id)}:${esc(item.id)}">${esc(item.text)}</textarea>` : `<p>${esc(item.text)}</p>`}${item.custom && edit ? `<button class="ghost" type="button" data-action="delete-sub" data-section="${esc(section.id)}" data-id="${esc(item.id)}">حذف این زیربخش</button>` : ""}</section>`).join("")}
+      ${section.id === "business" ? financePanel() + revenueBoard() : ""}
+      ${section.id === "market" ? marketPanel() : ""}
+      ${section.id === "product" ? featureTable() : ""}
+      ${section.id === "finance" ? expensePanel() : ""}
+      ${section.id === "team" ? peopleTable() + projectTable() + raciTable() : ""}
+      ${section.id === "kpis" ? kpiTable() : ""}
+      ${section.id === "marketing" ? experimentTable() : ""}
+      ${listCard("فرض‌ها", section.assumptions, "assumption")}
+      ${listCard("گزینه‌ها", section.options, "draft")}
+      ${recordTables(section)}
+      <section class="card"><h2>سندهای مرتبط</h2><div class="chips">${section.related.map((id) => `<button class="ghost" type="button" data-go="${esc(id)}">${esc(sectionById(id).title)}</button>`).join("") || `<span class="empty">موردی وصل نشده.</span>`}</div></section>
+      <details class="block"><summary>تاریخچه</summary><ul>${section.history.map((item) => `<li>${esc(item.date)} — ${esc(item.text)}</li>`).join("")}</ul></details>
+      ${edit ? `<button class="ghost" type="button" data-action="add-sub" data-section="${esc(section.id)}">زیربخش تازه</button>` : ""}
+    </article>`;
+  }
+
+  function block(title, section, field, open) {
+    const value = section[field] || "";
+    return `<details class="block" ${open ? "open" : ""}><summary>${esc(title)}</summary>${editing ? `<textarea data-bind="section:${esc(section.id)}:${field}">${esc(value)}</textarea>` : `<p>${esc(value)}</p>`}</details>`;
+  }
+
+  function listCard(title, items, kind) {
+    if (!items.length) return `<section class="card"><h2>${esc(title)}</h2><p class="empty">موردی نیست.</p></section>`;
+    return `<section class="card"><h2>${esc(title)}</h2><ul>${items.map((item) => `<li>${chip(kind)} ${esc(item)}</li>`).join("")}</ul></section>`;
+  }
+
+  function recordTables(section) {
+    return section.id === "execution" ? riskTable() : "";
+  }
+
+  function decisionTable(items, sectionId) {
+    const rows = items.length ? items.map((item) => `<li class="decision">
+      <div class="decision-top"><h3 class="work-title">${esc(item.topic)}</h3><button class="ghost" type="button" data-action="delete-record" data-list="decisions" data-id="${esc(item.id)}">حذف</button></div>
+      <p class="muted">${esc(item.date)} · ${esc(sectionLabel(item.section))}</p>
+      <p>${esc(item.context)}</p>
+      <p class="muted">گزینه‌ها: ${esc(item.options || "—")}</p>
+      <div class="decision-controls">
+        <label class="field-block">تصمیم ${editing ? `<input class="field" data-record="decisions:${esc(item.id)}:decision" value="${esc(item.decision)}">` : `<span>${esc(item.decision || "—")}</span>`}</label>
+        <label class="field-block">وضعیت <select data-record="decisions:${esc(item.id)}:status">${options(DECISION, item.status)}</select></label>
+      </div>
+    </li>`).join("") : `<li class="empty">تصمیم بازی نیست.</li>`;
+    return `<section class="card stack" id="sub-decisions"><h2>تصمیم باز</h2><ul class="decision-list">${rows}</ul><button class="ghost" type="button" data-action="add-decision" data-section="${esc(sectionId)}">تصمیم تازه</button></section>`;
+  }
+
+  function actionTable(items, sectionId) {
+    const rows = items.length ? items.map((item) => `<li class="work priority-${esc(item.priority)}">
+      <div class="work-top"><h3 class="work-title">${editing ? `<input class="field" data-record="actions:${esc(item.id)}:task" value="${esc(item.task)}">` : esc(item.task)}</h3><button class="ghost" type="button" data-action="delete-record" data-list="actions" data-id="${esc(item.id)}">حذف</button></div>
+      <div class="chips"><span class="chip">${esc(sectionLabel(item.section))}</span><span class="chip">${esc(item.project || "—")}</span><span class="chip">${esc(item.scope || "—")}</span>${item.decision ? `<span class="chip">${esc(item.decision)}</span>` : ""}</div>
+      <div class="work-controls">
+        <label class="field-block">اولویت <select data-record="actions:${esc(item.id)}:priority">${options(PRIORITY, item.priority)}</select></label>
+        <label class="field-block">مسئول <input class="field" data-record="actions:${esc(item.id)}:owner" value="${esc(item.owner)}" placeholder="نامشخص"></label>
+        <label class="field-block">موعد <input class="field" data-record="actions:${esc(item.id)}:due" value="${esc(item.due)}" placeholder="موعد"></label>
+        <label class="field-block">وضعیت <select data-record="actions:${esc(item.id)}:status">${options(ACTION, item.status)}</select></label>
+      </div>
+    </li>`).join("") : `<li class="empty">کار بازی نیست.</li>`;
+    return `<section class="card stack" id="sub-actions"><h2>کار باز</h2><ul class="work-list">${rows}</ul><button class="ghost" type="button" data-action="add-action" data-section="${esc(sectionId)}">کار تازه</button></section>`;
+  }
+
+  function questionList(items, sectionId) {
+    const open = items.filter((item) => item.status === "open");
+    const rows = open.length ? open.map((item) => `<li class="question"><p class="work-title">${esc(item.text)}</p><p class="muted">${esc(sectionLabel(item.section))}</p><button class="ghost" type="button" data-record="questions:${esc(item.id)}:status" data-value="answered">پاسخ‌گرفته</button></li>`).join("") : `<li class="empty">سؤال بازی نیست.</li>`;
+    return `<section class="card stack" id="sub-questions"><h2>سؤال</h2><ul class="question-list">${rows}</ul><button class="ghost" type="button" data-action="add-question" data-section="${esc(sectionId)}">سؤال تازه</button></section>`;
+  }
+
+  function riskTable() {
+    const rows = state.risks.map((item) => `<li class="risk">
+      <h3 class="work-title">${esc(item.risk)}</h3>
+      <p class="muted">${esc(item.category)} · مسئول ${esc(item.owner || "نامشخص")}</p>
+      <p>${esc(item.mitigation)}</p>
+      <div class="work-controls">
+        <label class="field-block">احتمال <select data-record="risks:${esc(item.id)}:probability">${options(RISK_P, item.probability)}</select></label>
+        <label class="field-block">اثر <select data-record="risks:${esc(item.id)}:impact">${options(RISK_P, item.impact)}</select></label>
+        <label class="field-block">وضعیت <select data-record="risks:${esc(item.id)}:status">${options({ open: "باز", watching: "در پایش", closed: "بسته" }, item.status)}</select></label>
+      </div>
+    </li>`).join("");
+    return `<section class="card stack"><h2>دفتر ریسک</h2><ul class="risk-list">${rows}</ul></section>`;
+  }
+
+  function resultHtml(line) {
+    const month = line.revenue ? money(line.revenue.monthly) : "—";
+    const year = line.revenue ? money(line.revenue.annual) : "—";
+    return `<div class="model-result" data-result="${esc(line.id)}"><span>ماه</span><strong data-month class="ltr">${month}</strong><span>سال</span><strong data-year class="ltr">${year}</strong></div>`;
+  }
+
+  function revenueBoard() {
+    const lines = revenueLines();
+    const byId = Object.fromEntries(lines.map((line) => [line.id, line]));
+    const commission = byId.commission;
+    const cards = (state.revenueModels || []).map((item) => `<article class="model-card">
+      <header class="model-head"><h2>${esc(item.title)}</h2><span class="kind assumption">ممکن</span></header>
+      <p class="muted">${esc(item.note)}</p>
+      <div class="grid-2">
+        <label class="field-block">${esc(item.priceLabel)}<input class="field ltr" inputmode="decimal" data-revenue="${esc(item.id)}:price" value="${esc(item.price)}" placeholder="خالی"></label>
+        <label class="field-block">${esc(item.volumeLabel)}<input class="field ltr" inputmode="decimal" data-revenue="${esc(item.id)}:volume" value="${esc(item.volume)}" placeholder="خالی"></label>
+      </div>
+      ${resultHtml(byId[item.id])}
+    </article>`).join("");
+    return `<section class="stack" id="revenue-board">
+      <div id="revenue-out">${revenueTotal(lines)}</div>
+      <div class="model-grid">
+        <article class="model-card is-discussed">
+          <header class="model-head"><h2>کمیسیون جلسه</h2><span class="kind draft">بحث‌شده</span></header>
+          <p class="muted">${esc(commission.payer)}. ${esc(commission.formula)}. عدد از ماشین‌حساب جلسه می‌آید.</p>
+          ${resultHtml(commission)}
+        </article>
+        ${cards}
+      </div>
+    </section>`;
+  }
+
+  function revenueLines() {
+    const commission = economics(state.finance).commission;
+    const lines = [{ id: "commission", title: "کمیسیون جلسه", payer: "سهم هم‌زبان از هر جلسه", formula: "سهم هم‌زبان × حجم جلسه", status: "بحث‌شده", revenue: commission ? { monthly: commission.monthly, annual: commission.annual } : null }];
+    (state.revenueModels || []).forEach((item) => {
+      const price = num(item.price);
+      const volume = num(item.volume);
+      lines.push({
+        id: item.id,
+        title: item.title,
+        payer: item.payer,
+        formula: item.formula,
+        status: "ممکن",
+        revenue: price === null || volume === null ? null : { monthly: price * volume, annual: price * volume * 12 },
+      });
+    });
+    return lines;
+  }
+
+  function revenueTotal(lines) {
+    const known = lines.filter((item) => item.revenue);
+    const monthly = known.reduce((sum, item) => sum + item.revenue.monthly, 0);
+    const annual = known.reduce((sum, item) => sum + item.revenue.annual, 0);
+    const missing = lines.length - known.length;
+    return `<div class="total-band"><div><strong class="ltr">${known.length ? money(monthly) : "—"}</strong><span>ماه، فقط مدل‌های پر</span></div><div><strong class="ltr">${known.length ? money(annual) : "—"}</strong><span>سال</span></div><p>${missing ? `${missing} مدل هنوز عدد ندارد و صفر حساب نمی‌شود.` : "هر شش مدل عدد دارند."} درآمد ممکن است، نه سود.</p></div>`;
+  }
+
+  function paintRevenue() {
+    const lines = revenueLines();
+    lines.forEach((line) => {
+      const box = document.querySelector(`[data-result="${line.id}"]`);
+      if (!box) return;
+      const month = box.querySelector("[data-month]");
+      const year = box.querySelector("[data-year]");
+      if (month) month.textContent = line.revenue ? money(line.revenue.monthly) : "—";
+      if (year) year.textContent = line.revenue ? money(line.revenue.annual) : "—";
+    });
+    const out = document.getElementById("revenue-out");
+    if (out) out.innerHTML = revenueTotal(lines);
+  }
+
+  function commissionCopy() {
+    const item = sectionById("business").subsections.find((entry) => entry.id === "commission");
+    if (!item) return "";
+    const body = editing ? `<textarea data-bind="sub:business:commission">${esc(item.text)}</textarea>` : `<p>${esc(item.text)}</p>`;
+    return `${chip(item.kind)}${body}`;
+  }
+
+  function financePanel() {
+    const model = economics(state.finance);
+    const fields = [["sessionPrice", "قیمت جلسه"], ["therapist", "سهم درمانگر"], ["clinic", "سهم کلینیک"], ["marketing", "بازاریابی"], ["affiliate", "معرفی"], ["hamzaban", "کمیسیون هم‌زبان"], ["other", "هزینه دیگر"], ["dailySessions", "جلسه در روز"], ["daysPerWeek", "روز کاری در هفته"], ["weeksPerYear", "هفته در سال"]];
+    const gapText = model.gap === null ? "قیمت وارد نشده" : model.gap === 0 ? "جمع سهم‌ها با قیمت برابر است" : model.gap > 0 ? `${money(model.gap)} بدون تخصیص مانده است` : `${money(Math.abs(model.gap))} بیش از قیمت تخصیص شده است`;
+    return `<section class="stack" id="sub-commission">
+      <section class="card stack commission">
+        <div class="commission-copy"><p class="kicker">مدل بحث‌شده</p><h2>کمیسیون هر جلسه</h2>${commissionCopy()}</div>
+        <div class="card unit-model"><h2>مدل ۲۰ واحدی</h2><p>درمانگر ۱۰، کلینیک ۴، هم‌زبان ۶. جمع ۲۰ است. بازاریابی و معرفی در این مدل نیستند. این تقسیم جدا از مدل ۱۰ دلاری پایین است.</p><div class="share-grid"><div class="share-tile therapist"><span>درمانگر</span><strong class="ltr">10</strong></div><div class="share-tile clinic"><span>کلینیک</span><strong class="ltr">4</strong></div><div class="share-tile hamzaban"><span>هم‌زبان</span><strong class="ltr">6</strong></div></div></div>
+        <div id="finance-out">${financeOut(model, gapText, barChart(model), state.finance.illustrative, !model.volume)}</div>
+      </section>
+      <section class="card stack" id="finance-model">
+        <h2>ورودی</h2>
+        <div class="chips">${Object.entries(state.scenarios).map(([key, item]) => `<button class="ghost" type="button" data-scenario="${esc(key)}">${esc(item.label)}</button>`).join("")}<button class="ghost" type="button" data-scenario="discussed">بحث اولیه، بدون حجم</button></div>
+        <label class="field-block">نوع سهم <select data-finance-mode><option value="fixed"${state.finance.mode !== "percent" ? " selected" : ""}>مبلغ ثابت هر جلسه</option><option value="percent"${state.finance.mode === "percent" ? " selected" : ""}>درصد از قیمت</option></select></label>
+        <div class="grid-3">${fields.map(([key, label]) => `<label class="field-block">${esc(label)}<input class="field ltr" inputmode="decimal" data-finance="${esc(key)}" value="${esc(state.finance[key])}"></label>`).join("")}</div>
+      </section>
+    </section>`;
+  }
+
+  function shareTiles(model) {
+    const parts = [["therapist", "درمانگر"], ["clinic", "کلینیک"], ["marketing", "بازاریابی"], ["affiliate", "معرفی"], ["hamzaban", "هم‌زبان"], ["other", "سایر"]];
+    const tiles = parts.map(([key, label]) => `<div class="share-tile ${key}"><span>${esc(label)}</span><strong class="ltr">${money(model.dollars[key])}</strong></div>`).join("");
+    return `<div class="share-grid">${tiles}<div class="share-tile gap ${model.gap ? "is-open" : ""}"><span>بدون تخصیص</span><strong class="ltr">${model.gap === null ? "—" : money(model.gap)}</strong></div></div>`;
+  }
+
+  function financeOut(model, gapText, bar, illustrative, missingVolume) {
+    const scenarioNote = illustrative ? `<p class="note notice">حجم این سناریو فرض نمایشی است، نه پیش‌بینی بازار.</p>` : "";
+    const volumeNote = missingVolume ? `<p class="note notice">حجم جلسه خالی است، پس ارزش جلسات و درآمد ساخته نمی‌شوند. شکاف تخصیص همچنان از قیمت و سهم‌ها حساب می‌شود.</p>` : "";
+    return `<div class="commission-figure"><div><span class="muted">قیمت جلسه</span><p class="session-price ltr">${model.price === null ? "—" : money(model.price)}</p></div><div><span class="muted">سهم هم‌زبان</span><p class="session-price ltr">${money(model.dollars.hamzaban)}</p></div></div>
+      ${bar}
+      ${shareTiles(model)}
+      <p class="note ${model.gap ? "notice" : ""}"><strong>${esc(gapText)}</strong></p>
+      ${scenarioNote}${volumeNote}
+      <div class="grid-2">${moneyCards(model)}</div>
+      ${compareScenarios()}`;
+  }
+
+  function barChart(model) {
+    const price = model.price || 0;
+    if (!price) return "";
+    const parts = [["therapist", "درمانگر"], ["clinic", "کلینیک"], ["marketing", "بازاریابی"], ["affiliate", "معرفی"], ["hamzaban", "هم‌زبان"], ["other", "سایر"]];
+    const widths = parts.map(([key]) => Math.max(0, model.dollars[key]) / price * 100);
+    const gap = model.gap > 0 ? model.gap / price * 100 : 0;
+    return `<div class="bar" aria-hidden="true">${parts.map(([key], index) => `<span class="${key}" style="width:${widths[index]}%"></span>`).join("")}${gap ? `<span class="gap" style="width:${gap}%"></span>` : ""}</div>`;
+  }
+
+  function moneyCards(model) {
+    const line = (label, pack) => `<section class="stat"><span class="muted">${esc(label)}</span><strong class="ltr">${pack ? money(pack.annual) : "—"}</strong><p class="muted">روز ${pack ? money(pack.daily) : "—"} · هفته ${pack ? money(pack.weekly) : "—"} · ماه ${pack ? money(pack.monthly) : "—"}</p></section>`;
+    return [
+      `<section class="stat"><span class="muted">نرخ برداشت هم‌زبان</span><strong class="ltr">${model.takeRate === null ? "—" : `${round2(model.takeRate * 100)}%`}</strong><p class="muted">کمیسیون تقسیم بر قیمت. ارزش جلسات درآمد هم‌زبان نیست.</p></section>`,
+      line("ارزش جلسات، سال", model.gmv),
+      line("کمیسیون ناخالص هم‌زبان، سال", model.commission),
+      line("پرداخت درمانگر، سال", model.payouts.therapist),
+      line("سهم کلینیک، سال", model.payouts.clinic),
+      line("بازاریابی، سال", model.payouts.marketing),
+      line("معرفی، سال", model.payouts.affiliate),
+    ].join("");
+  }
+
+  function compareScenarios() {
+    const rows = Object.entries(state.scenarios).map(([key, preset]) => {
+      const model = economics({ ...preset, illustrative: true });
+      return `<tr><td>${esc(preset.label)}</td><td class="ltr">${esc(preset.dailySessions)}</td><td>${money(model.gap)}</td><td>${model.gmv ? money(model.gmv.annual) : "—"}</td><td>${model.commission ? money(model.commission.annual) : "—"}</td></tr>`;
+    }).join("");
+    return `<h2>مقایسه سناریوهای نمایشی</h2><div class="table-wrap"><table><thead><tr><th>سناریو</th><th>جلسه در روز</th><th>شکاف هر جلسه</th><th>ارزش سال</th><th>کمیسیون سال</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  function marketPanel() {
+    const fields = [["therapists", "درمانگر قابل دسترسی"], ["sessionsPerDay", "جلسه هر درمانگر در روز"], ["daysPerWeek", "روز کاری هفته"], ["weeksPerYear", "هفته در سال"], ["price", "قیمت متوسط جلسه"], ["adoption", "نرخ پذیرش سکو، درصد"], ["capture", "سهم تراکنش روی سکو، درصد"]];
+    const result = marketCalc(state.market);
+    return `${baselineCard()}<section class="card stack"><h2>مدل تخمین بازار</h2><p>${chip("assumption")} ورودی خالی یعنی ناشناخته، نه صفر. جدول پایین برآورد جداست و جای رقم کاری ۱۰۰ هزار جلسه را نمی‌گیرد.</p>
+      <div class="grid-3">${fields.map(([key, label]) => `<label>${esc(label)}<input class="field ltr" inputmode="decimal" data-market="${esc(key)}" value="${esc(state.market[key])}"></label>`).join("")}</div>
+      <p class="formula">Daily = therapists × sessions per therapist per day<br>Weekly = daily × working days<br>Annual = weekly × weeks<br>Monthly = annual / 12<br>Market GMV = annual sessions × price<br>Platform GMV = market GMV × adoption × capture</p>
+      <div id="market-out">${marketOut(result)}</div>
+      ${marketEstimateTable()}
+      ${competitorTable()}
+    </section>`;
+  }
+
+  function baselineCard() {
+    const base = state.marketBaseline;
+    if (!base) return "";
+    const hamzaban = Math.round(base.dailySessions * base.sharePercent / 100);
+    return `<section class="card kpi-grid"><section class="card kpi"><span class="muted">رقم کاری جلسه روزانه ایران</span><strong>${base.dailySessions.toLocaleString("fa-IR")}</strong><p class="muted">حدود، نه آمار نهایی.</p></section><section class="card kpi"><span class="muted">سقف سهم هم‌زبان</span><strong class="ltr">${base.sharePercent}%</strong></section><section class="card kpi"><span class="muted">سقف جلسه روزانه هم‌زبان</span><strong>${hamzaban.toLocaleString("fa-IR")}</strong><p class="muted">حساب همان دو رقم است، نه آمار جدا.</p></section></section>`;
+  }
+
+  function marketOut(result) {
+    if (!result) return `<p class="empty">برای دیدن خروجی، هر هفت فرض را پر کنید.</p>`;
+    return `<div class="grid-2"><section class="card"><span class="muted">جلسه سالانه</span><strong class="ltr">${Math.round(result.annual).toLocaleString("en-US")}</strong></section><section class="card"><span class="muted">ارزش بازار سال</span><strong>${money(result.gmv)}</strong></section><section class="card"><span class="muted">ارزش قابل تصور سکو</span><strong>${money(result.platform)}</strong><p class="muted">این عدد فرض ورودی‌های بالاست.</p></section></div>`;
+  }
+
+  function competitorTable() {
+    const rows = state.competitors.length ? state.competitors.map((item) => `<tr>
+      <td><input class="field" data-record="competitors:${esc(item.id)}:name" value="${esc(item.name)}"></td>
+      <td><input class="field" data-record="competitors:${esc(item.id)}:known" value="${esc(item.known)}"></td>
+      <td><input class="field" data-record="competitors:${esc(item.id)}:source" value="${esc(item.source)}"></td>
+      <td><button class="ghost" type="button" data-action="delete-record" data-list="competitors" data-id="${esc(item.id)}">حذف</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty">رقیبی ثبت نشده. بدون منبع اضافه نکنید.</td></tr>`;
+    return `<h2>رقبا</h2><div class="table-wrap"><table><thead><tr><th>نام</th><th>آنچه می‌دانیم</th><th>منبع</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><button class="ghost" type="button" data-action="add-competitor">ردیف تازه</button>`;
+  }
+
+  function featureTable() {
+    const rows = state.features.map((item) => `<tr><td>${esc(item.area)}</td><td>${esc(item.name)}</td>
+      <td><select data-record="features:${esc(item.id)}:moscow">${options(MOSCOW, item.moscow)}</select></td>
+      <td><select data-record="features:${esc(item.id)}:state">${options(FEATURE, item.state)}</select></td>
+      <td><input class="field" data-record="features:${esc(item.id)}:owner" value="${esc(item.owner)}" placeholder="نامشخص"></td></tr>`).join("");
+    return `<section class="card"><h2>اولویت قابلیت‌ها</h2><div class="table-wrap"><table><thead><tr><th>حوزه</th><th>قابلیت</th><th>اولویت</th><th>وضعیت</th><th>مسئول</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  function expensePanel() {
+    const summary = expenseSummary(state.expenses);
+    const cash = num(state.cash);
+    const runway = cash !== null && summary.known && summary.monthly > 0 ? round2(cash / summary.monthly) : null;
+    const rows = state.expenses.map((item) => `<tr>
+        <td><input class="field" data-expense-name="${esc(item.id)}" value="${esc(item.name)}" placeholder="نام هزینه"></td>
+        <td><input class="field" data-payer="${esc(item.id)}" value="${esc(item.payer || "")}" placeholder="نامشخص"></td>
+        <td><input class="field ltr" inputmode="decimal" data-expense="${esc(item.id)}" value="${esc(item.monthly)}" placeholder="خالی"></td>
+        <td><input class="field" data-expense-note="${esc(item.id)}" value="${esc(item.note || "")}" placeholder="یادداشت"></td>
+      </tr>`).join("");
+    return `<section class="card stack" id="cost-ledger"><h2>دفتر هزینه برای بازپرداخت</h2>
+      <p>هر هزینه‌ای که کسی داده این‌جا می‌ماند تا بعداً به همان شخص برگردد. مبلغ دلاری خالی صفر نیست. مشارکت بنیان‌گذار به تومان است و در ستون دلار نوشته نمی‌شود.</p>
+      <div class="table-wrap"><table><thead><tr><th>هزینه</th><th>پرداخت‌کننده</th><th>مبلغ ماهانه (دلار)</th><th>یادداشت</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <button class="ghost" type="button" data-action="add-expense">هزینه تازه</button>
+      <label>موجودی نقد<input class="field ltr" inputmode="decimal" data-cash value="${esc(state.cash)}" placeholder="خالی"></label>
+      <div id="expense-out">${expenseOut(summary, runway)}</div>
+      <p class="muted">سود حساب نمی‌شود. کمیسیون ناخالص هنوز هزینه عملیاتی نیست.</p>
+    </section>`;
+  }
+
+  function expenseOut(summary, runway) {
+    const cash = num(state.cash);
+    const current = summary || expenseSummary(state.expenses);
+    const months = runway === undefined ? (cash !== null && current.known && current.monthly > 0 ? round2(cash / current.monthly) : null) : runway;
+    return `<p>جمع ردیف‌های پر: ${money(current.monthly)}. ${current.missing ? `${current.missing} ردیف خالی در جمع نیست.` : "همه ردیف‌ها پر شده‌اند."}</p><p>باند: ${months === null ? "موجودی یا سوخت کافی نیست." : `${months} ماه`}</p>`;
+  }
+
+  function peopleTable() {
+    const rows = (state.people || []).map((person) => {
+      const tasks = state.actions.filter((item) => item.owner === person.name && item.status !== "done");
+      return `<tr><td>${esc(person.name)}</td><td>${person.role === "founder" ? "بنیان‌گذار" : "همکار"}</td><td>${tasks.map((item) => esc(item.task)).join("؛ ") || "کاری ثبت نشده"}</td></tr>`;
+    }).join("");
+    return `<section class="card"><h2>افراد و کار باز</h2><div class="table-wrap"><table><thead><tr><th>نام</th><th>نقش</th><th>کار باز</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  function projectTable() {
+    const rows = (state.projects || []).map((project) => `<tr><td>${esc(project.name)}</td><td>${project.status === "now" ? "جاری" : "بعداً"}</td><td>${esc(project.note || "")}</td></tr>`).join("");
+    return `<section class="card"><h2>پروژه‌ها</h2><div class="table-wrap"><table><thead><tr><th>پروژه</th><th>زمان</th><th>یادداشت</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  function marketEstimateTable() {
+    const model = state.marketEstimate;
+    if (!model) return "";
+    const population = model.populationMillion * 1000000;
+    const rows = model.scenarios.map((item) => {
+      const year = item.therapists * item.sessionsPerWeek * model.weeks;
+      const week = item.therapists * item.sessionsPerWeek;
+      const day = week / model.days;
+      const month = year / 12;
+      const clients = population * item.clientRate;
+      return `<tr><td>${esc(item.label)}</td><td class="ltr">${item.therapists.toLocaleString("en-US")}</td><td class="ltr">${item.sessionsPerWeek}</td><td class="ltr">${Math.round(day).toLocaleString("en-US")}</td><td class="ltr">${Math.round(week).toLocaleString("en-US")}</td><td class="ltr">${Math.round(month).toLocaleString("en-US")}</td><td class="ltr">${Math.round(year).toLocaleString("en-US")}</td><td class="ltr">${Math.round(clients).toLocaleString("en-US")}</td></tr>`;
+    }).join("");
+    return `<section class="card stack"><h2>برآورد بازار از گفتگوی مشترک</h2><p>${chip("assumption")} ${esc(model.source)}</p><p>${esc(model.note)}</p><div class="table-wrap"><table><thead><tr><th>سناریو</th><th>درمانگر فعال</th><th>جلسه هر درمانگر در هفته</th><th>جلسه روز کاری</th><th>جلسه هفته</th><th>جلسه ماه</th><th>جلسه سال</th><th>مراجع یکتا در سال</th></tr></thead><tbody>${rows}</tbody></table></div><p class="formula">Sessions/year = active therapists × sessions/week × ${model.weeks} weeks<br>Daily = weekly / ${model.days}<br>Monthly = annual / 12<br>Clients = population × assumed annual penetration</p></section>`;
+  }
+
+  function raciTable() {
+    const people = state.people || [];
+    const rows = state.raci.map((item) => `<tr><td>${esc(item.topic)}</td>${people.map((person) => `<td><input class="field" data-record="raci:${esc(item.id)}:${esc(person.id)}" value="${esc(item[person.id] || "")}" placeholder="نامشخص"></td>`).join("")}</tr>`).join("");
+    return `<section class="card"><h2>ماتریس مسئولیت</h2><p class="muted">خانه‌ها خالی‌اند تا خودتان RACI را بگذارید. کارهایی که سپرده شده در جدول افراد است، نه در این ماتریس.</p><div class="table-wrap"><table><thead><tr><th>موضوع</th>${people.map((person) => `<th>${esc(person.name)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  function kpiTable() {
+    const rows = state.kpis.map((item) => `<tr><td>${esc(item.name)}</td><td>${esc(item.definition)}</td><td>${esc(item.formula)}</td><td>${esc(item.period)}</td><td><input class="field" data-record="kpis:${esc(item.id)}:owner" value="${esc(item.owner)}"></td><td><input class="field" data-record="kpis:${esc(item.id)}:target" value="${esc(item.target)}"></td><td><input class="field" data-record="kpis:${esc(item.id)}:actual" value="${esc(item.actual)}"></td></tr>`).join("");
+    const okrs = state.okrs.map((item) => `<li>${chip("draft")} <strong>${esc(item.objective)}</strong><br>${esc(item.key)}</li>`).join("");
+    return `<section class="card stack"><h2>شاخص‌ها</h2><div class="table-wrap"><table><thead><tr><th>شاخص</th><th>تعریف</th><th>فرمول</th><th>دوره</th><th>مسئول</th><th>هدف</th><th>واقعی</th></tr></thead><tbody>${rows}</tbody></table></div><h2>هدف فصل، پیش‌نویس</h2><ul>${okrs}</ul></section>`;
+  }
+
+  function experimentTable() {
+    const rows = state.experiments.map((item) => `<tr><td>${esc(item.hypothesis)}</td><td>${esc(item.segment)}</td><td>${esc(item.channel)}</td><td>${esc(item.metric)}</td><td><input class="field" data-record="experiments:${esc(item.id)}:budget" value="${esc(item.budget)}"></td><td><input class="field" data-record="experiments:${esc(item.id)}:owner" value="${esc(item.owner)}"></td><td><select data-record="experiments:${esc(item.id)}:status">${options(ACTION, item.status)}</select></td><td><input class="field" data-record="experiments:${esc(item.id)}:result" value="${esc(item.result)}"></td></tr>`).join("");
+    return `<section class="card"><h2>دفتر آزمایش</h2><div class="table-wrap"><table><thead><tr><th>فرضیه</th><th>بخش</th><th>کانال</th><th>معیار</th><th>بودجه</th><th>مسئول</th><th>وضعیت</th><th>نتیجه</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  function context(section) {
+    const subs = section.subsections.map((item) => `<button class="linkish" type="button" data-go="${esc(section.id)}/${esc(item.id)}">${esc(item.title)}</button>`).join("");
+    return `<section class="rail-block"><h2>در این صفحه</h2><div class="mini">${subs || `<p class="empty">زیربخشی نیست.</p>`}</div></section>`;
+  }
+
+  function setRecord(list, id, field, value) {
+    const row = state[list].find((item) => item.id === id);
+    if (row) row[field] = value;
+  }
+
+  function applyBind(key, value) {
+    const [type, sectionId, field] = key.split(":");
+    const section = sectionById(sectionId);
+    if (type === "section") section[field] = value;
+    if (type === "sub") section.subsections.find((item) => item.id === field).text = value;
+  }
+
+  function download(filename, content, type) {
+    const blob = new Blob([content], { type });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  function exportJson() {
+    download("hamzaban-startup-plan.json", JSON.stringify(state, null, 2), "application/json");
+  }
+
+  function exportHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    const slot = clone.querySelector("#plan-default");
+    slot.textContent = JSON.stringify({ ...state, snapshot: true }).replace(/</g, "\\u003c");
+    download("hamzaban-startup-plan.html", "<!DOCTYPE html>\n" + clone.outerHTML, "text/html");
+  }
+
+  function ask(title, fields) {
+    const dialog = document.getElementById("modal");
+    dialog.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${fields.map((field) => `<label>${esc(field.label)}<input class="field" name="${esc(field.name)}" required></label>`).join("")}<div class="row-actions"><button class="ghost" value="cancel">انصراف</button><button class="primary" value="ok">ثبت</button></div></form>`;
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => {
+        if (dialog.returnValue !== "ok") resolve(null);
+        else resolve(Object.fromEntries(new FormData(dialog.querySelector("form")).entries()));
+      }, { once: true });
+    });
+  }
+
+  async function addAction(sectionId) {
+    const values = await ask("کار تازه", [{ name: "task", label: "کار" }]);
+    if (!values) return;
+    state.actions.push({ id: uid("a"), section: attachedSection(sectionId), project: "Hamzaban", task: values.task, scope: "", priority: "medium", owner: "", due: "", status: "todo", decision: "" });
+    save();
+    location.hash = "#follow/actions";
+    render();
+  }
+
+  async function addDecision(sectionId) {
+    const values = await ask("تصمیم تازه", [{ name: "topic", label: "موضوع" }]);
+    if (!values) return;
+    state.decisions.push({ id: uid("d"), date: new Date().toISOString().slice(0, 10), section: attachedSection(sectionId), topic: values.topic, context: "", options: "", decision: "", rationale: "", owner: "", impact: "", status: "open" });
+    save();
+    location.hash = "#follow/decisions";
+    render();
+  }
+
+  async function addQuestion(sectionId) {
+    const values = await ask("سؤال تازه", [{ name: "text", label: "سؤال" }]);
+    if (!values) return;
+    state.questions.push({ id: uid("q"), section: attachedSection(sectionId), text: values.text, status: "open" });
+    save();
+    location.hash = "#follow/questions";
+    render();
+  }
+
+  function onClick(event) {
+    if (event.target === app) {
+      app.classList.remove("show-nav", "show-context");
+      document.querySelector("[data-action='nav']")?.setAttribute("aria-expanded", navIsOpen() ? "true" : "false");
+      return;
+    }
+    const target = event.target.closest("[data-go],[data-action],[data-scenario],[data-value]");
+    if (!target) return;
+    if (target.dataset.go) {
+      location.hash = "#" + target.dataset.go;
+      app.classList.remove("show-nav", "show-context");
+      return;
+    }
+    if (target.dataset.scenario) {
+      if (target.dataset.scenario === "discussed") {
+        state.finance = { ...state.finance, mode: "fixed", sessionPrice: 10, therapist: 5, clinic: 1, marketing: 1, affiliate: 1, hamzaban: 2, other: 0, dailySessions: "", daysPerWeek: 5, weeksPerYear: 48, scenario: "discussed", illustrative: false };
+      } else {
+        state.finance = { ...state.finance, ...state.scenarios[target.dataset.scenario], scenario: target.dataset.scenario };
+      }
+      save();
+      render();
+      return;
+    }
+    if (target.dataset.value) {
+      const [list, id, field] = target.dataset.record.split(":");
+      setRecord(list, id, field, target.dataset.value);
+      save();
+      render();
+      return;
+    }
+    const action = target.dataset.action;
+    if (action === "nav") toggleNav();
+    if (action === "theme") {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem(THEME_KEY, next);
+    }
+    if (action === "edit") {
+      editing = !editing;
+      target.textContent = editing ? "پایان ویرایش" : "ویرایش";
+      target.classList.toggle("is-on", editing);
+      render();
+    }
+    if (action === "add-expense") {
+      state.expenses.push({ id: uid("x"), name: "", monthly: "", payer: "", note: "" });
+      save();
+      render();
+    }
+    if (action === "add-action") addAction(target.dataset.section);
+    if (action === "add-decision") addDecision(target.dataset.section);
+    if (action === "add-question") addQuestion(target.dataset.section);
+    if (action === "add-competitor") {
+      state.competitors.push({ id: uid("c"), name: "", known: "", source: "" });
+      save();
+      render();
+    }
+    if (action === "add-sub") {
+      sectionById(target.dataset.section).subsections.push({ id: uid("s"), title: "زیربخش تازه", kind: "draft", text: "", custom: true });
+      save();
+      render();
+    }
+    if (action === "delete-sub") {
+      const section = sectionById(target.dataset.section);
+      section.subsections = section.subsections.filter((item) => item.id !== target.dataset.id);
+      save();
+      render();
+    }
+    if (action === "delete-record") {
+      state[target.dataset.list] = state[target.dataset.list].filter((item) => item.id !== target.dataset.id);
+      save();
+      render();
+    }
+  }
+
+  function navIsOpen() {
+    const narrow = window.matchMedia("(max-width: 1100px)").matches;
+    return narrow ? app.classList.contains("show-nav") : !app.classList.contains("is-collapsed");
+  }
+
+  function toggleNav() {
+    const narrow = window.matchMedia("(max-width: 1100px)").matches;
+    if (narrow) app.classList.toggle("show-nav");
+    else {
+      app.classList.toggle("is-collapsed");
+      localStorage.setItem(NAV_KEY, app.classList.contains("is-collapsed") ? "1" : "0");
+    }
+    document.querySelector("[data-action='nav']")?.setAttribute("aria-expanded", navIsOpen() ? "true" : "false");
+  }
+
+  function onInput(event) {
+    const target = event.target;
+    if (target.id === "search") {
+      query = target.value;
+      renderNav();
+      return;
+    }
+    if (target.dataset.finance) {
+      state.finance[target.dataset.finance] = target.value === "" ? "" : Number(target.value);
+      state.finance.scenario = "custom";
+      state.finance.illustrative = false;
+      save();
+      const panel = document.getElementById("finance-model");
+      const model = economics(state.finance);
+      const gapText = model.gap === null ? "قیمت وارد نشده" : model.gap === 0 ? "جمع سهم‌ها با قیمت برابر است" : model.gap > 0 ? `${money(model.gap)} بدون تخصیص مانده است` : `${money(Math.abs(model.gap))} بیش از قیمت تخصیص شده است`;
+      const out = document.getElementById("finance-out");
+      if (out) out.innerHTML = financeOut(model, gapText, barChart(model), false, !model.volume);
+      paintRevenue();
+      return;
+    }
+    if (target.dataset.revenue) {
+      const [id, field] = target.dataset.revenue.split(":");
+      const row = (state.revenueModels || []).find((item) => item.id === id);
+      if (row) row[field] = target.value === "" ? "" : Number(target.value);
+      save();
+      paintRevenue();
+      return;
+    }
+    if (target.dataset.market) {
+      state.market[target.dataset.market] = target.value;
+      save();
+      const out = document.getElementById("market-out");
+      if (out) out.innerHTML = marketOut(marketCalc(state.market));
+      return;
+    }
+    if (target.hasAttribute("data-expense") || target.hasAttribute("data-payer") || target.hasAttribute("data-expense-name") || target.hasAttribute("data-expense-note")) {
+      const id = target.getAttribute("data-expense") || target.getAttribute("data-payer") || target.getAttribute("data-expense-name") || target.getAttribute("data-expense-note");
+      const row = state.expenses.find((item) => item.id === id);
+      if (target.hasAttribute("data-expense")) row.monthly = target.value;
+      if (target.hasAttribute("data-payer")) row.payer = target.value;
+      if (target.hasAttribute("data-expense-name")) row.name = target.value;
+      if (target.hasAttribute("data-expense-note")) row.note = target.value;
+      save();
+      if (target.dataset.expense) {
+        const out = document.getElementById("expense-out");
+        if (out) out.innerHTML = expenseOut();
+      }
+      return;
+    }
+    if (target.dataset.cash !== undefined && target.hasAttribute("data-cash")) {
+      state.cash = target.value;
+      save();
+      const out = document.getElementById("expense-out");
+      if (out) out.innerHTML = expenseOut();
+      return;
+    }
+    if (target.dataset.bind) {
+      applyBind(target.dataset.bind, target.value);
+      save();
+    }
+    if (target.dataset.record && target.tagName !== "SELECT") {
+      const [list, id, field] = target.dataset.record.split(":");
+      setRecord(list, id, field, target.value);
+      save();
+    }
+  }
+
+  function onChange(event) {
+    const target = event.target;
+    if (target.dataset.maturity) {
+      sectionById(target.dataset.maturity).maturity = target.value;
+      save();
+      render();
+    }
+    if (target.dataset.financeMode !== undefined && target.hasAttribute("data-finance-mode")) {
+      const next = target.value;
+      const price = num(state.finance.sessionPrice) || 0;
+      ["therapist", "clinic", "marketing", "affiliate", "hamzaban", "other"].forEach((field) => {
+        const raw = num(state.finance[field]) || 0;
+        state.finance[field] = next === "percent" ? (price ? round2(raw / price * 100) : 0) : round2(price * raw / 100);
+      });
+      state.finance.mode = next;
+      save();
+      render();
+    }
+    if (target.dataset.record && target.tagName === "SELECT") {
+      const [list, id, field] = target.dataset.record.split(":");
+      setRecord(list, id, field, target.value);
+      save();
+      if (currentId() === "follow" && field === "status") render();
+      else renderNav();
+    }
+  }
+
+  document.getElementById("modal") || document.body.insertAdjacentHTML("beforeend", '<dialog id="modal"></dialog><div id="print-root"></div>');
+  document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+  shell();
+  app.addEventListener("click", onClick);
+  app.addEventListener("input", onInput);
+  app.addEventListener("change", onChange);
+  window.addEventListener("hashchange", render);
+  if (!location.hash) location.hash = "#overview";
+  else render();
+
+  document.querySelector("[data-action='nav']")?.setAttribute("aria-expanded", navIsOpen() ? "true" : "false");
+
+  window.HamzabanPlan = { economics, marketCalc, counts, shareDollars };
+})();
+
+  </script>
+</body>
+</html>

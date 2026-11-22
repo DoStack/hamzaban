@@ -1,4 +1,4 @@
-{% load static %}
+{% load assets static %}
 <!doctype html>
 <html lang="fa" dir="rtl" data-theme="light">
 <head>
@@ -13,7 +13,7 @@
     <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
     <link rel="manifest" href="{% block manifest_href %}{% url 'manifest' %}{% endblock %}">
-    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% versioned 'css/site.css' %}">
     <script>
         try {
             const savedTheme = localStorage.getItem("hamzaban-theme");
@@ -37,9 +37,9 @@
         <div class="header-actions">
             {% if request.user.is_authenticated %}
                 {% if is_therapist %}
-                    <a class="header-link" href="{% url 'therapist_home' %}">پنل درمانگر</a>
+                    <a class="header-link" href="{% url 'therapist_home' %}" data-reload>پنل درمانگر</a>
                 {% else %}
-                    <a class="header-link" href="{% url 'client_profile' %}">پروفایل</a>
+                    <a class="header-link" href="{% url 'client_profile' %}" data-reload>پروفایل</a>
                 {% endif %}
                 {% if request.user.is_staff %}<a class="header-link" href="{% url 'admin:index' %}">پنل مدیریت</a>{% endif %}
                 {% include "includes/logout_form.html" with compact=True %}
@@ -75,9 +75,9 @@
             <a href="{% url 'home' %}#faq">پرسش‌ها</a>
             {% if request.user.is_authenticated %}
                 {% if is_therapist %}
-                    <a href="{% url 'therapist_home' %}">پنل درمانگر</a>
+                    <a href="{% url 'therapist_home' %}" data-reload>پنل درمانگر</a>
                 {% else %}
-                    <a href="{% url 'client_profile' %}">پروفایل</a>
+                    <a href="{% url 'client_profile' %}" data-reload>پروفایل</a>
                 {% endif %}
             {% else %}
                 <a href="{% url 'login' %}">ورود</a>
@@ -85,13 +85,21 @@
         </nav>
     </footer>
     {% endblock %}
-    <script src="{% static 'js/theme.js' %}" defer></script>
+    <script src="{% versioned 'js/theme.js' %}" defer></script>
     {% if request.user.is_authenticated %}
-        <script src="{% static 'js/logout-confirm.js' %}" defer></script>
+        <script src="{% versioned 'js/logout-confirm.js' %}" defer></script>
     {% endif %}
     <script>
         if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("{% url 'service_worker' %}");
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener("controllerchange", () => {
+                if (refreshing) return;
+                refreshing = true;
+                window.location.reload();
+            });
+            navigator.serviceWorker.register("{% url 'service_worker' %}", { updateViaCache: "none" }).then((registration) => {
+                registration.update();
+            });
         }
     </script>
     {% block scripts %}{% endblock %}

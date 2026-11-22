@@ -546,7 +546,7 @@ class PanelSmokeTests(TestCase):
         ):
             page = self.client.get(reverse(name))
             self.assertEqual(page.status_code, 200)
-            self.assertContains(page, 'src="/static/build/app.js"')
+            self.assertContains(page, 'src="/static/build/app.js?v=')
             self.assertContains(page, "app-shell")
 
         me = self.client.get(reverse("api_me")).json()
@@ -572,7 +572,15 @@ class PanelSmokeTests(TestCase):
         self.assertEqual(manifest.json()["start_url"], "/profile/")
         self.assertEqual(manifest.json()["icons"][0]["sizes"], "192x192")
         self.assertEqual(self.client.get(f"{reverse('manifest')}?app=therapist").json()["start_url"], "/therapist/home/")
-        self.assertEqual(self.client.get(reverse("service_worker")).status_code, 200)
+        worker = self.client.get(reverse("service_worker"))
+        worker_script = b"".join(worker.streaming_content).decode()
+        self.assertEqual(worker.status_code, 200)
+        self.assertEqual(worker["Cache-Control"], "no-store")
+        self.assertIn('cache: "no-store"', worker_script)
+        self.assertIn("client.navigate", worker_script)
+        self.assertContains(home, "/static/build/app.js?v=")
+        self.assertContains(home, "/static/css/site.css?v=")
+        self.assertEqual(home["Cache-Control"], "no-store")
 
         saved = self.client.post(
             reverse("therapist_profile"),

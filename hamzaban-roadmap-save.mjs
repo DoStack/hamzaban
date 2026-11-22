@@ -6,9 +6,9 @@ import { fileURLToPath } from "url";
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
 const file = path.join(dir, "Hamzaban_roadmap_v1.html");
 const port = 47321;
-const phases = ["now", "next", "later"];
-const enName = { now: "Now", next: "Next", later: "Later" };
-const faName = { now: "اکنون", next: "بعدی", later: "بعدتر" };
+const phases = ["now", "next", "later", "closed"];
+const enName = { now: "Now", next: "Next", later: "Later", closed: "Closed" };
+const faName = { now: "اکنون", next: "بعدی", later: "بعدتر", closed: "بسته‌شده" };
 
 function boardRange(html, board) {
   const attr = `data-board="${board}"`;
@@ -56,10 +56,10 @@ function reorderBoard(html, board, order) {
   const stackRe = /<div class="stack">[\s\S]*?<\/div>/g;
   while ((match = stackRe.exec(region))) {
     const before = region.slice(0, match.index);
-    const marks = [...before.matchAll(/class="col (now|next|later)"/g)];
+    const marks = [...before.matchAll(/class="col (now|next|later|closed)"/g)];
     stacks.push({ phase: marks[marks.length - 1][1], index: match.index, length: match[0].length });
   }
-  if (stacks.length !== 3) throw new Error("Expected three columns on the " + board + " board");
+  if (stacks.length !== phases.length) throw new Error("Expected four columns on the " + board + " board");
 
   let nextRegion = region;
   stacks.sort((a, b) => b.index - a.index).forEach((stack) => {
@@ -90,13 +90,13 @@ function updateArticle(html, epic, phase) {
   const articleRe = new RegExp(`<article id="${epic}"[\\s\\S]*?</article>`);
   const article = html.match(articleRe);
   if (!article) return html;
-  const labelRe = /<div class="label(?: next| later)?">[\s\S]*?<\/div>/;
+  const labelRe = /<div class="label(?: next| later| closed)?">[\s\S]*?<\/div>/;
   const label = article[0].match(labelRe);
-  if (!label || !/Now|Next|Later/.test(label[0]) || !/اکنون|بعدی|بعدتر/.test(label[0])) return html;
+  if (!label || !/Now|Next|Later|Closed/.test(label[0]) || !/اکنون|بعدی|بعدتر|بسته‌شده/.test(label[0])) return html;
   const className = phase === "now" ? "label" : `label ${phase}`;
-  let updated = label[0].replace(/class="label(?: next| later)?"/, `class="${className}"`);
-  updated = updated.replace(/Now|Next|Later/, enName[phase]);
-  updated = updated.replace(/اکنون|بعدی|بعدتر/, faName[phase]);
+  let updated = label[0].replace(/class="label(?: next| later| closed)?"/, `class="${className}"`);
+  updated = updated.replace(/Now|Next|Later|Closed/, enName[phase]);
+  updated = updated.replace(/اکنون|بعدی|بعدتر|بسته‌شده/, faName[phase]);
   return html.replace(article[0], article[0].replace(label[0], updated));
 }
 
@@ -110,11 +110,11 @@ function updateMvpArticle(html, epic, phase) {
   const articleRe = new RegExp(`<article id="${epic}"[\\s\\S]*?</article>`);
   const article = html.match(articleRe);
   if (!article) return html;
-  const labelRe = /<div class="label(?: next| later)?">[\s\S]*?<\/div>/;
+  const labelRe = /<div class="label(?: next| later| closed)?">[\s\S]*?<\/div>/;
   const label = article[0].match(labelRe);
   if (!label) return html;
   const className = phase === "now" ? "label" : `label ${phase}`;
-  let updated = label[0].replace(/class="label(?: next| later)?"/, `class="${className}"`);
+  let updated = label[0].replace(/class="label(?: next| later| closed)?"/, `class="${className}"`);
   updated = updated.replace(/MVP · (?:Client|Therapist|Admin)/, "MVP · " + mvpRole[phase][0]);
   updated = updated.replace(/نسخهٔ اول · (?:مراجع|درمانگر|مدیر)/, "نسخهٔ اول · " + mvpRole[phase][1]);
   return html.replace(article[0], article[0].replace(label[0], updated));
@@ -225,4 +225,7 @@ const server = http.createServer((req, res) => {
   send(res, 404, JSON.stringify({ ok: false }));
 });
 
-server.listen(port, "127.0.0.1");
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) server.listen(port, "127.0.0.1");
+
+export { applyOrder };

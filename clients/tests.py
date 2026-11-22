@@ -39,8 +39,10 @@ class ClientProfileTests(TestCase):
         self.assertContains(response, "manifest.webmanifest?app=client")
         self.assertNotContains(response, "site-header")
         self.assertNotContains(response, "site-footer")
-        self.assertContains(response, 'src="/static/build/app.js"')
+        self.assertContains(response, 'src="/static/build/app.js?v=')
         self.assertEqual(self.client.get(reverse("api_me")).json()["name"], "لیلا")
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, 'href="/profile/" data-reload')
 
     def test_home_saves_mood_and_account_saves_telegram(self):
         user = get_user_model().objects.create_user(
@@ -101,7 +103,7 @@ class RegistrationTests(TestCase):
         response = self.client.get(reverse("register"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'src="/static/build/app.js"')
+        self.assertContains(response, 'src="/static/build/app.js?v=')
         self.assertIn("/accounts/login/", (settings.BASE_DIR / "static/build/app.js").read_text(encoding="utf-8"))
 
     def test_valid_registration_creates_client_and_opens_profile(self):
@@ -192,7 +194,7 @@ class TherapistRegistrationTests(TestCase):
         response = self.client.get(reverse("therapist_landing"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'src="/static/build/app.js"')
+        self.assertContains(response, 'src="/static/build/app.js?v=')
         self.assertIn(reverse("therapist_register"), (settings.BASE_DIR / "static/build/app.js").read_text(encoding="utf-8"))
 
     def test_register_page_is_separate_from_the_client_form(self):
@@ -200,7 +202,7 @@ class TherapistRegistrationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         script = (settings.BASE_DIR / "static/build/app.js").read_text(encoding="utf-8")
-        self.assertContains(response, 'src="/static/build/app.js"')
+        self.assertContains(response, 'src="/static/build/app.js?v=')
         self.assertIn("ثبت‌نام درمانگر", script)
         self.assertIn("فایل مجوز", script)
         self.assertIn(reverse("register"), script)
@@ -266,7 +268,7 @@ class PublicSiteTests(TestCase):
         response = self.client.get(reverse("home"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'src="/static/build/app.js"')
+        self.assertContains(response, 'src="/static/build/app.js?v=')
         payload = self.client.get(reverse("api_home")).json()
         self.assertIn("۲۴", [item["value"] for item in payload["stats"]])
         self.assertTrue(any("زمان‌های صفحهٔ درمانگر قطعی است؟" in item["question"] for item in payload["faqs"]))
@@ -352,7 +354,7 @@ class PublicSiteTests(TestCase):
         self.assertIn("12:00", times)
         self.assertIn("12:00", week_times)
         self.assertEqual(len(payload["weeks"][0]["days"]), 7)
-        self.assertContains(self.client.get(reverse("therapist_detail", args=["sara-nikfar"])), 'src="/static/build/app.js"')
+        self.assertContains(self.client.get(reverse("therapist_detail", args=["sara-nikfar"])), 'src="/static/build/app.js?v=')
 
     def test_unknown_therapist_is_not_found(self):
         response = self.client.get(reverse("therapist_detail", args=["missing-person"]))
@@ -392,11 +394,33 @@ class AdminDataTests(TestCase):
 
         response = self.client.get(reverse("admin:data_index"))
 
-        self.assertContains(response, "data")
+        self.assertContains(response, "سندها")
+        self.assertContains(response, "هم‌زبان")
+        self.assertContains(response, "نقشه راه")
         self.assertContains(response, "Hamzaban_roadmap_v1.html")
         opened = self.client.get(reverse("admin:data_file", args=["Hamzaban_roadmap_v1.html"]))
+        roadmap = b"".join(opened.streaming_content).decode()
         self.assertEqual(opened["Content-Type"], "text/html; charset=utf-8")
-        self.assertContains(opened, "Hamzaban Roadmap v1")
+        self.assertIn("Hamzaban Roadmap v1", roadmap)
+        self.assertIn('data-board="client"', roadmap)
+        self.assertIn('data-board="therapist"', roadmap)
+        self.assertEqual(roadmap.count('class="col closed"'), 2)
+        self.assertIn("بسته‌شده", roadmap)
+
+    def test_staff_sees_the_startup_plan_in_its_own_section(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(reverse("admin:data_index"))
+
+        self.assertContains(response, "برنامه استارتاپ")
+        self.assertContains(response, "برنامه اصلی")
+        self.assertContains(response, "Hamzaban_startup_master_plan.html")
+        opened = self.client.get(reverse("admin:data_file", args=["Hamzaban_startup_master_plan.html"]))
+        plan = b"".join(opened.streaming_content).decode()
+        self.assertEqual(opened["Content-Type"], "text/html; charset=utf-8")
+        self.assertIn("برنامه اصلی استارتاپ", plan)
+        self.assertIn("بدون تخصیص", plan)
+        self.assertIn("localStorage", plan)
 
     def test_a_file_outside_the_data_folder_is_not_served(self):
         self.client.force_login(self.staff)
@@ -846,8 +870,8 @@ class LocalAssetTests(TestCase):
         response = self.client.get(reverse("login"))
         html = response.content.decode()
 
-        self.assertContains(response, 'href="/static/css/site.css"')
-        self.assertContains(response, 'src="/static/js/theme.js"')
+        self.assertContains(response, 'href="/static/css/site.css?v=')
+        self.assertContains(response, 'src="/static/js/theme.js?v=')
         self.assertNotIn("fonts.googleapis.com", html)
         self.assertNotIn("cdn.", html)
         self.assertNotIn("http://", html)

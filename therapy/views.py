@@ -611,4 +611,5 @@ def manifest(request):
 def service_worker(request):
     response = FileResponse((Path(settings.BASE_DIR) / "static" / "sw.js").open("rb"), content_type="text/javascript")
     response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-store"
     return response

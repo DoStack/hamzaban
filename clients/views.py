@@ -1,4 +1,5 @@
 import mimetypes
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -22,11 +23,64 @@ def data_directory():
     return Path(settings.BASE_DIR) / "data"
 
 
+PROJECT_NAMES = {"hamzaban": "هم‌زبان"}
+DOCUMENT_NAMES = {
+    "Hamzaban_roadmap_v1.html": "نقشه راه",
+    "Hamzaban_startup_master_plan.html": "برنامه اصلی",
+}
+PINNED_SECTIONS = (
+    ("هم‌زبان", ("Hamzaban_roadmap_v1.html",)),
+    ("برنامه استارتاپ", ("Hamzaban_startup_master_plan.html",)),
+)
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+_PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
 def html_documents():
     folder = data_directory()
     if not folder.is_dir():
         return []
-    return sorted(path.name for path in folder.glob("*.html") if path.is_file())
+    return sorted(path for path in folder.glob("*.html") if path.is_file())
+
+
+def document_title(path):
+    if path.name in DOCUMENT_NAMES:
+        return DOCUMENT_NAMES[path.name]
+    match = _TITLE.search(path.read_text(encoding="utf-8", errors="replace")[:8000])
+    title = " ".join(match.group(1).split()) if match else ""
+    return title or path.stem.replace("_", " ")
+
+
+def _section(title, documents):
+    return {
+        "title": title,
+        "count": str(len(documents)).translate(_PERSIAN_DIGITS),
+        "documents": documents,
+    }
+
+
+def document_sections():
+    docs = {path.name: path for path in html_documents()}
+    used = set()
+    sections = []
+    for title, names in PINNED_SECTIONS:
+        documents = []
+        for name in names:
+            if name not in docs:
+                continue
+            used.add(name)
+            documents.append({"name": name, "title": document_title(docs[name])})
+        if documents:
+            sections.append(_section(title, documents))
+    groups = {}
+    for name, path in docs.items():
+        if name in used:
+            continue
+        project = name.split("_", 1)[0]
+        groups.setdefault(project, []).append({"name": name, "title": document_title(path)})
+    for project, documents in sorted(groups.items(), key=lambda item: item[0].lower()):
+        sections.append(_section(PROJECT_NAMES.get(project.lower(), project), documents))
+    return sections
 
 
 def data_file_path(name):
@@ -123,7 +177,7 @@ def data_index(request):
     return render(
         request,
         "admin/data_index.html",
-        {**admin.site.each_context(request), "title": "data", "files": html_documents()},
+        {**admin.site.each_context(request), "title": "سندها", "sections": document_sections()},
     )
 
 

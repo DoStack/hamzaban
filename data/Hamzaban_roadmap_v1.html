@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="hamzaban-saved" content="0" />
+  <meta name="hamzaban-saved" content="1795265588503" />
   <meta http-equiv="Cache-Control" content="no-store" />
   <title>Hamzaban Roadmap v1</title>
   <link rel="icon" href="Hamzaban_roadmap_v1.svg" type="image/svg+xml" />
@@ -71,13 +71,16 @@
       --accent: #acd1e9;
       --next: #e8943a;
       --later: #e86b6b;
+      --closed: #9bb7a8;
       --wait: #e8d0a9;
       --now-wash: color-mix(in srgb, #acd1e9 42%, #142428);
       --next-wash: color-mix(in srgb, #e8943a 40%, #142428);
       --later-wash: color-mix(in srgb, #e86b6b 38%, #142428);
+      --closed-wash: color-mix(in srgb, #9bb7a8 36%, #142428);
       --now-line: #acd1e9;
       --next-line: #e8943a;
       --later-line: #e86b6b;
+      --closed-line: #9bb7a8;
       --chip: rgba(172, 209, 233, 0.22);
       color-scheme: dark;
     }
@@ -97,13 +100,16 @@
       --accent: #1a4a62;
       --next: #8a4b10;
       --later: #8e2f2f;
+      --closed: #3d5c4e;
       --wait: #7a5520;
       --now-wash: #acd1e9;
       --next-wash: #f6c48a;
       --later-wash: #f3b7b4;
+      --closed-wash: #d5e6dc;
       --now-line: #6d929b;
       --next-line: #c47a32;
       --later-line: #c45c58;
+      --closed-line: #6d9480;
       --chip: #acd1e9;
       color-scheme: light;
     }
@@ -207,6 +213,7 @@
     }
     .label.next { color: var(--next); }
     .label.later { color: var(--later); }
+    .label.closed { color: var(--closed); }
     .label.wait { color: var(--wait); }
     .card p, .card li, .detail p, .detail li { color: var(--muted); font-size: 15px; }
     .card p, .detail p { margin: 0; }
@@ -214,7 +221,7 @@
 
     .phases {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
       align-items: start;
       margin-top: 16px;
@@ -237,6 +244,9 @@
     .roles li { color: var(--muted); font-size: 13px; }
     .roles li.on { color: var(--ink); }
     .roles li::before { content: "– "; }
+    @media (max-width: 1100px) {
+      .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 800px) {
       .phases { grid-template-columns: 1fr; }
     }
@@ -260,6 +270,7 @@
     .col.now .epic { background: var(--now-wash); border-color: var(--now-line); }
     .col.next .epic { background: var(--next-wash); border-color: var(--next-line); }
     .col.later .epic { background: var(--later-wash); border-color: var(--later-line); }
+    .col.closed .epic { background: var(--closed-wash); border-color: var(--closed-line); }
     .epic:hover { filter: brightness(1.04); }
     .epic.dragging { opacity: 0.35; }
     .epic.drag-ghost {
@@ -293,6 +304,7 @@
     .col.now .epic[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
     .col.next .epic[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--next); }
     .col.later .epic[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--later); }
+    .col.closed .epic[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--closed); }
 
     .detail {
       width: min(680px, calc(100vw - 32px));
@@ -620,7 +632,7 @@
 
     <section>
       <h2><span class="en">As a client</span><span class="fa">به عنوان مراجع</span></h2>
-      <p class="sub"><span class="en">As a client. Each card is one epic. Click a card to open it. Drag a card between Now, Next, and Later.</span><span class="fa">به عنوان مراجع. هر کارت یک اپیک است. روی کارت بزنید تا باز شود. کارت را بین اکنون، بعدی، و بعدتر بکشید.</span></p>
+      <p class="sub"><span class="en">As a client. Each card is one epic. Click a card to open it. Drag a card between Now, Next, Later, and Closed.</span><span class="fa">به عنوان مراجع. هر کارت یک اپیک است. روی کارت بزنید تا باز شود. کارت را بین اکنون، بعدی، بعدتر، و بسته‌شده بکشید.</span></p>
       <div class="phases" data-board="client">
         <div class="col now">
           <div class="label"><span class="en">Now</span><span class="fa">اکنون</span></div>
@@ -628,10 +640,6 @@
             <button class="epic" type="button" data-epic="app" data-card="app" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">The client app</span><span class="fa">اپ مراجع</span></strong>
               <span class="hint"><span class="en">A PWA on the website</span><span class="fa">یک اپ PWA روی وب‌سایت</span></span>
-            </button>
-            <button class="epic" type="button" data-epic="course" data-card="course" aria-expanded="false" aria-controls="epic-detail">
-              <strong><span class="en">My course</span><span class="fa">دورهٔ من</span></strong>
-              <span class="hint"><span class="en">The course and its terms</span><span class="fa">دوره و شرایطش</span></span>
             </button>
             <button class="epic" type="button" data-epic="session" data-card="session" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">My sessions</span><span class="fa">جلسه‌های من</span></strong>
@@ -641,10 +649,6 @@
               <strong><span class="en">My payments</span><span class="fa">پرداخت‌های من</span></strong>
               <span class="hint"><span class="en">The client can monitor them</span><span class="fa">مراجع می‌تواند پایش کند</span></span>
             </button>
-            <button class="epic" type="button" data-epic="mood" data-card="mood" aria-expanded="false" aria-controls="epic-detail">
-              <strong><span class="en">My day</span><span class="fa">روز من</span></strong>
-              <span class="hint"><span class="en">Mood, feedback, an AI reply</span><span class="fa">حال، بازخورد، پاسخ هوش مصنوعی</span></span>
-            </button>
             <button class="epic" type="button" data-epic="daily" data-card="daily" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">Reminders</span><span class="fa">یادآورها</span></strong>
               <span class="hint"><span class="en">A daily card and a practice nudge</span><span class="fa">کارت روزانه و یادآور تمرین</span></span>
@@ -652,14 +656,6 @@
             <button class="epic" type="button" data-epic="unwell" data-card="unwell" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">I’m not feeling well</span><span class="fa">حالم خوب نیست</span></strong>
               <span class="hint"><span class="en">About 2 minutes, no account</span><span class="fa">حدود ۲ دقیقه، بدون ثبت‌نام</span></span>
-            </button>
-            <button class="epic" type="button" data-epic="profile" data-card="profile" aria-expanded="false" aria-controls="epic-detail">
-              <strong><span class="en">Client profile</span><span class="fa">پروفایل مراجع</span></strong>
-              <span class="hint"><span class="en">A questionnaire, for now</span><span class="fa">فعلاً یک پرسشنامه</span></span>
-            </button>
-            <button class="epic" type="button" data-epic="history" data-card="history" aria-expanded="false" aria-controls="epic-detail">
-              <strong><span class="en">History</span><span class="fa">تاریخچه</span></strong>
-              <span class="hint"><span class="en">Every action, both sides</span><span class="fa">هر عمل، هر دو طرف</span></span>
             </button>
             <button class="epic" type="button" data-epic="monitoring" data-card="monitoring" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">Bug monitoring</span><span class="fa">پایش باگ</span></strong>
@@ -674,22 +670,38 @@
               <strong><span class="en">Choose and book a therapist</span><span class="fa">انتخاب و رزرو درمانگر</span></strong>
               <span class="hint"><span class="en">Search, match, and book</span><span class="fa">جست‌وجو، تطبیق، و رزرو</span></span>
             </button>
+            <button class="epic" type="button" data-epic="course" data-card="course" aria-expanded="false" aria-controls="epic-detail">
+              <strong><span class="en">My course</span><span class="fa">دورهٔ من</span></strong>
+              <span class="hint"><span class="en">The course and its terms</span><span class="fa">دوره و شرایطش</span></span>
+            </button>
             <button class="epic" type="button" data-epic="media" data-card="media" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">Short podcasts and videos</span><span class="fa">پادکست و ویدئوی کوتاه</span></strong>
               <span class="hint"><span class="en">Expert talks and migrant stories</span><span class="fa">گفت‌وگوی تخصصی و روایت مهاجران</span></span>
+            </button>
+            <button class="epic" type="button" data-epic="mood" data-card="mood" aria-expanded="false" aria-controls="epic-detail">
+              <strong><span class="en">My day</span><span class="fa">روز من</span></strong>
+              <span class="hint"><span class="en">Mood, feedback, an AI reply</span><span class="fa">حال، بازخورد، پاسخ هوش مصنوعی</span></span>
+            </button>
+            <button class="epic" type="button" data-epic="profile" data-card="profile" aria-expanded="false" aria-controls="epic-detail">
+              <strong><span class="en">Client profile</span><span class="fa">پروفایل مراجع</span></strong>
+              <span class="hint"><span class="en">A questionnaire, for now</span><span class="fa">فعلاً یک پرسشنامه</span></span>
+            </button>
+            <button class="epic" type="button" data-epic="history" data-card="history" aria-expanded="false" aria-controls="epic-detail">
+              <strong><span class="en">History</span><span class="fa">تاریخچه</span></strong>
+              <span class="hint"><span class="en">Every action, both sides</span><span class="fa">هر عمل، هر دو طرف</span></span>
             </button>
           </div>
         </div>
         <div class="col later">
           <div class="label later"><span class="en">Later</span><span class="fa">بعدتر</span></div>
           <div class="stack">
-            <button class="epic" type="button" data-epic="experts" data-card="experts" aria-expanded="false" aria-controls="epic-detail">
-              <strong><span class="en">Other courses</span><span class="fa">دوره‌های دیگر</span></strong>
-              <span class="hint"><span class="en">Guitar, coaching, and beyond</span><span class="fa">گیتار، مربیگری، و فراتر</span></span>
-            </button>
             <button class="epic" type="button" data-epic="games" data-card="games" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">Mini games</span><span class="fa">بازی‌های کوچک</span></strong>
               <span class="hint"><span class="en">For calm</span><span class="fa">برای آرامش</span></span>
+            </button>
+            <button class="epic" type="button" data-epic="experts" data-card="experts" aria-expanded="false" aria-controls="epic-detail">
+              <strong><span class="en">Other courses</span><span class="fa">دوره‌های دیگر</span></strong>
+              <span class="hint"><span class="en">Guitar, coaching, and beyond</span><span class="fa">گیتار، مربیگری، و فراتر</span></span>
             </button>
             <button class="epic" type="button" data-epic="letter" data-card="letter" aria-expanded="false" aria-controls="epic-detail">
               <strong><span class="en">Letter to yourself</span><span class="fa">نامه به خودت</span></strong>
@@ -721,11 +733,16 @@
             </button>
           </div>
         </div>
+        <div class="col closed">
+          <div class="label closed"><span class="en">Closed</span><span class="fa">بسته‌شده</span></div>
+          <div class="stack">
+          </div>
+        </div>
       </div>
 
       <section>
         <h2><span class="en">As a therapist</span><span class="fa">به عنوان درمانگر</span></h2>
-        <p class="sub"><span class="en">Their panel. Each card is one epic. Click a card to open it. Drag a card between Now, Next, and Later.</span><span class="fa">پنل او. هر کارت یک اپیک است. روی کارت بزنید تا باز شود. کارت را بین اکنون، بعدی، و بعدتر بکشید.</span></p>
+        <p class="sub"><span class="en">Their panel. Each card is one epic. Click a card to open it. Drag a card between Now, Next, Later, and Closed.</span><span class="fa">پنل او. هر کارت یک اپیک است. روی کارت بزنید تا باز شود. کارت را بین اکنون، بعدی، بعدتر، و بسته‌شده بکشید.</span></p>
         <div class="phases" data-board="therapist">
           <div class="col now">
             <div class="label"><span class="en">Now</span><span class="fa">اکنون</span></div>
@@ -733,10 +750,6 @@
               <button class="epic" type="button" data-epic="students" data-card="students" aria-expanded="false" aria-controls="epic-detail">
                 <strong><span class="en">My students</span><span class="fa">دانشجوهای من</span></strong>
                 <span class="hint"><span class="en">The list, and add someone new</span><span class="fa">فهرست، و افزودن یک نفر جدید</span></span>
-              </button>
-              <button class="epic" type="button" data-epic="tcourses" data-card="tcourses" aria-expanded="false" aria-controls="epic-detail">
-                <strong><span class="en">My courses</span><span class="fa">دوره‌های من</span></strong>
-                <span class="hint"><span class="en">Active and archived, on zeeg.me</span><span class="fa">فعال و آرشیو، روی zeeg.me</span></span>
               </button>
               <button class="epic" type="button" data-epic="caseload" data-card="caseload" aria-expanded="false" aria-controls="epic-detail">
                 <strong><span class="en">How my clients are</span><span class="fa">حال مراجعان من</span></strong>
@@ -775,6 +788,10 @@
                 <strong><span class="en">Account and hours</span><span class="fa">حساب و ساعت‌ها</span></strong>
                 <span class="hint"><span class="en">Sign-up, approval, the weekly grid</span><span class="fa">ثبت‌نام، تأیید، شبکهٔ هفتگی</span></span>
               </button>
+              <button class="epic" type="button" data-epic="tcourses" data-card="tcourses" aria-expanded="false" aria-controls="epic-detail">
+                <strong><span class="en">My courses</span><span class="fa">دوره‌های من</span></strong>
+                <span class="hint"><span class="en">Active and archived, on zeeg.me</span><span class="fa">فعال و آرشیو، روی zeeg.me</span></span>
+              </button>
             </div>
           </div>
           <div class="col later">
@@ -784,6 +801,11 @@
                 <strong><span class="en">More from the assistant</span><span class="fa">ادامهٔ دستیار</span></strong>
                 <span class="hint"><span class="en">Patterns, memory, and personalization</span><span class="fa">الگو، حافظه، و شخصی‌سازی</span></span>
               </button>
+            </div>
+          </div>
+          <div class="col closed">
+            <div class="label closed"><span class="en">Closed</span><span class="fa">بسته‌شده</span></div>
+            <div class="stack">
             </div>
           </div>
         </div>
@@ -804,7 +826,7 @@
         <article id="course" hidden>
           <div class="detail-head">
             <div>
-              <div class="label"><span class="en">Now · Client</span><span class="fa">اکنون · مراجع</span></div>
+              <div class="label next"><span class="en">Next · Client</span><span class="fa">بعدی · مراجع</span></div>
               <h3><span class="en">My course</span><span class="fa">دورهٔ من</span></h3>
             </div>
             <button class="close" type="button"><span class="en">Close</span><span class="fa">بستن</span></button>
@@ -833,7 +855,7 @@
         <article id="profile" hidden>
           <div class="detail-head">
             <div>
-              <div class="label"><span class="en">Now</span><span class="fa">اکنون</span></div>
+              <div class="label next"><span class="en">Next</span><span class="fa">بعدی</span></div>
               <h3><span class="en">Client profile</span><span class="fa">پروفایل مراجع</span></h3>
             </div>
             <button class="close" type="button"><span class="en">Close</span><span class="fa">بستن</span></button>
@@ -860,7 +882,7 @@
         <article id="history" hidden>
           <div class="detail-head">
             <div>
-              <div class="label"><span class="en">Now</span><span class="fa">اکنون</span></div>
+              <div class="label next"><span class="en">Next</span><span class="fa">بعدی</span></div>
               <h3><span class="en">History</span><span class="fa">تاریخچه</span></h3>
             </div>
             <button class="close" type="button"><span class="en">Close</span><span class="fa">بستن</span></button>
@@ -871,7 +893,7 @@
         <article id="mood" hidden>
           <div class="detail-head">
             <div>
-              <div class="label"><span class="en">Now</span><span class="fa">اکنون</span></div>
+              <div class="label next"><span class="en">Next</span><span class="fa">بعدی</span></div>
               <h3><span class="en">My day</span><span class="fa">روز من</span></h3>
             </div>
             <button class="close" type="button"><span class="en">Close</span><span class="fa">بستن</span></button>
@@ -925,7 +947,7 @@
         <article id="tcourses" hidden>
           <div class="detail-head">
             <div>
-              <div class="label"><span class="en">Now · Therapist</span><span class="fa">اکنون · درمانگر</span></div>
+              <div class="label next"><span class="en">Next · Therapist</span><span class="fa">بعدی · درمانگر</span></div>
               <h3><span class="en">My courses</span><span class="fa">دوره‌های من</span></h3>
             </div>
             <button class="close" type="button"><span class="en">Close</span><span class="fa">بستن</span></button>
@@ -1618,9 +1640,10 @@
       if (modal.open) modal.close();
     }
 
+    const phases = ["now", "next", "later", "closed"];
     const phaseNames = {
-      en: { now: "Now", next: "Next", later: "Later" },
-      fa: { now: "اکنون", next: "بعدی", later: "بعدتر" },
+      en: { now: "Now", next: "Next", later: "Later", closed: "Closed" },
+      fa: { now: "اکنون", next: "بعدی", later: "بعدتر", closed: "بسته‌شده" },
     };
     const saveText = {
       saving: { en: "Saving…", fa: "در حال ذخیره…" },
@@ -1638,15 +1661,15 @@
 
     function phaseOf(card) {
       const column = card.closest(".col");
-      return ["now", "next", "later"].find((phase) => column.classList.contains(phase));
+      return phases.find((phase) => column.classList.contains(phase));
     }
 
     function readBoards() {
       const boards = {};
       document.querySelectorAll("[data-board]").forEach((board) => {
-        boards[board.dataset.board] = { now: [], next: [], later: [] };
+        boards[board.dataset.board] = { now: [], next: [], later: [], closed: [] };
         board.querySelectorAll(".col").forEach((column) => {
-          const phase = ["now", "next", "later"].find((item) => column.classList.contains(item));
+          const phase = phases.find((item) => column.classList.contains(item));
           boards[board.dataset.board][phase] = [...column.querySelectorAll(":scope > .stack > .epic")].map((item) => item.dataset.card);
         });
       });
@@ -1666,6 +1689,7 @@
         if (!label) return;
         label.classList.toggle("next", phase === "next");
         label.classList.toggle("later", phase === "later");
+        label.classList.toggle("closed", phase === "closed");
         const english = label.querySelector(".en");
         const persian = label.querySelector(".fa");
         if (epic.startsWith("mvp-")) {
@@ -1678,8 +1702,8 @@
           if (persian) persian.textContent = "نسخهٔ اول · " + roles[phase].fa;
           return;
         }
-        if (english) english.textContent = english.textContent.replace(/^(Now|Next|Later)/, phaseNames.en[phase]);
-        if (persian) persian.textContent = persian.textContent.replace(/^(اکنون|بعدی|بعدتر)/, phaseNames.fa[phase]);
+        if (english) english.textContent = english.textContent.replace(/^(Now|Next|Later|Closed)/, phaseNames.en[phase]);
+        if (persian) persian.textContent = persian.textContent.replace(/^(اکنون|بعدی|بعدتر|بسته‌شده)/, phaseNames.fa[phase]);
       });
     }
 
@@ -1721,7 +1745,7 @@
     }
 
     function sameCards(left, right) {
-      const ids = (board) => ["now", "next", "later"].flatMap((phase) => board[phase] || []);
+      const ids = (board) => phases.flatMap((phase) => board[phase] || []);
       return ["client", "therapist"].every((name) => {
         if (!left[name] || !right[name]) return false;
         return ids(left[name]).slice().sort().join("\n") === ids(right[name]).slice().sort().join("\n");
@@ -1741,9 +1765,9 @@
       ["client", "therapist"].forEach((name) => {
         const board = document.querySelector(`[data-board="${name}"]`);
         if (!board || !stored.boards[name]) return;
-        ["now", "next", "later"].forEach((phase) => {
+        phases.forEach((phase) => {
           const stack = board.querySelector(`.col.${phase} .stack`);
-          stored.boards[name][phase].forEach((id) => {
+          (stored.boards[name][phase] || []).forEach((id) => {
             const card = board.querySelector(`[data-card="${CSS.escape(id)}"]`);
             if (card) stack.appendChild(card);
           });
