@@ -14,6 +14,7 @@ from django.utils import timezone, translation
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from accounting.providers import PaymentUnavailable, ipg_is_on, start_ipg
 from clients.catalog import FAQS, STATS, THERAPIST_FAQS, THERAPIST_STATS, THERAPIST_STEPS
 from clients.forms import ClientRegistrationForm
 from clients.views import account_home
@@ -49,6 +50,7 @@ from therapy.forms import (
 from therapy.models import Booking, ClientProfile, ClientRecord, MoodLog, Receipt, Slot, Task, TherapistProfile
 from therapy.services import (
     CancelError,
+    confirm_wallet_booking,
     SlotTaken,
     accept_receipt,
     add_closure,
@@ -198,8 +200,27 @@ def _note(note):
     }
 
 
-def _mark_read(user):
-    user.notifications.filter(read_at__isnull=True).update(read_at=timezone.now())
+def _note_box(request):
+    box = request.GET.get("box", "unread")
+    return box if box in {"read", "unread"} else "unread"
+
+
+def _listed_notes(user, box):
+    notes = user.notifications.all()
+    if box == "read":
+        start = timezone.now() - timedelta(days=30)
+        notes = notes.filter(read_at__gte=start)
+    else:
+        notes = notes.filter(read_at__isnull=True)
+    return list(notes)
+
+
+def _mark_note(user, raw):
+    try:
+        note_id = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return user.notifications.filter(pk=note_id).first()
 
 
 @require_GET
@@ -268,8 +289,19 @@ def register_api(request):
         form = ClientRegistrationForm(_body(request))
         if not form.is_valid():
             return _form_fail(form)
-        login(request, form.save())
-    return _ok(next=reverse("client_profile"))
+        user = form.save()
+        from affiliates.services import attribute_referral
+        from affiliates.views import take_referral_code
+
+        attribute_referral(
+            user,
+            take_referral_code(request, _body(request).get("referral_code", "")),
+            source="signup",
+        )
+        login(request, user)
+        from affiliates.views import safe_next
+
+        return _ok(next=safe_next(_body(request).get("next")) or reverse("client_profile"))
 
 
 @require_http_methods(["GET", "POST"])
@@ -324,6 +356,7 @@ def therapist_detail_api(request, slug):
         duration=f"{str(SLOT_MINUTES).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))} دقیقه",
         notice=profile.min_notice_hours,
         session_price=str(profile.session_price),
+        currency=profile.currency,
         can_book=request.user.is_authenticated and not is_therapist(request.user),
         is_therapist=is_therapist(request.user),
     )
@@ -346,7 +379,11 @@ def book_api(request, slug, slot_id):
     if slot is None or not accepts_notice(profile, slot.starts_at):
         return _fail("این وقت دیگر آزاد نیست.", 404)
     if request.method == "GET":
-        return _ok(therapist=profile.display_name, when=slot_when(slot), amount=str(profile.session_price), notice=profile.min_notice_hours)
+        return _ok(therapist=profile.display_name, when=slot_when(slot), **_checkout(request, profile, profile.session_price))
+    if request.POST.get("payment_method") == "wallet":
+        return _book_paid(request, lambda note: book_slot(slot, request.user, profile.session_price, "WALLET", None, note))
+    if request.POST.get("payment_method") == "IPG":
+        return _refuse_ipg()
     with translation.override("fa"):
         form = ReceiptForm(request.POST, request.FILES, initial={"amount": profile.session_price})
         if not form.is_valid():
@@ -363,6 +400,56 @@ def book_api(request, slug, slot_id):
         except SlotTaken as exc:
             return _fail(str(exc) or "این وقت همین حالا گرفته شد. وقت دیگری را انتخاب کنید.", 409)
     return _ok(next=reverse("client_payments"), message="رسید ثبت شد و درمانگر آن را می‌بیند.")
+
+
+def _refuse_ipg():
+    try:
+        start_ipg()
+    except PaymentUnavailable as exc:
+        return _fail(str(exc))
+    return _fail("درگاه پرداخت هنوز فعال نیست.")
+
+
+def _checkout(request, profile, amount):
+    from accounting.models import Wallet
+    from accounting.selectors import wallet_snapshot
+    from accounting.services import AccountingError, ensure_wallet
+
+    quote = {
+        "amount": str(amount),
+        "currency": profile.currency,
+        "ipg_available": ipg_is_on(),
+        "notice": profile.min_notice_hours,
+        "wallet_available": "0",
+    }
+    if not request.user.is_authenticated or is_therapist(request.user):
+        return quote
+    try:
+        wallet = ensure_wallet(Wallet.Owner.CLIENT, user=request.user, currency=profile.currency)
+    except AccountingError as exc:
+        quote["wallet_error"] = str(exc)
+        return quote
+    quote["wallet_available"] = wallet_snapshot(wallet)["available"]
+    return quote
+
+
+def _book_paid(request, book):
+    from accounting.services import AccountingError, hold_session_payment
+
+    note = (request.POST.get("note") or "")[:1000]
+    try:
+        with transaction.atomic():
+            created = book(note)
+            bookings = created if isinstance(created, list) else [created]
+            for booking in bookings:
+                hold_session_payment(request.user, booking)
+                confirm_wallet_booking(booking)
+    except AccountingError as exc:
+        message = "موجودی کیف کافی نیست. اول کیف پول را شارژ کنید." if "کافی نیست" in str(exc) else str(exc)
+        return _fail(message)
+    except SlotTaken as exc:
+        return _fail(str(exc) or "این وقت همین حالا گرفته شد. وقت دیگری را انتخاب کنید.", 409)
+    return _ok(next=reverse("client_wallet"), message="مبلغ به کیف هم‌زبان پرداخت شد و جلسه رزرو شد.")
 
 
 def _booking_profile(request, slug):
@@ -391,6 +478,10 @@ def book_many_api(request, slug):
     slots = list(profile.slots.filter(pk__in=ids, status=Slot.Status.OPEN))
     if len(slots) != len(ids):
         return _fail("یکی از وقت‌ها دیگر آزاد نیست.", 409)
+    if request.POST.get("payment_method") == "wallet":
+        return _book_paid(request, lambda note: book_slots(slots, request.user, profile.session_price * len(slots), "WALLET", None, note))
+    if request.POST.get("payment_method") == "IPG":
+        return _refuse_ipg()
     with translation.override("fa"):
         form = ReceiptForm(request.POST, request.FILES, initial={"amount": profile.session_price * len(slots)})
         if not form.is_valid():
@@ -433,8 +524,7 @@ def book_weekly_api(request, slug, slot_id):
             weeks=count,
             meetings=[{"label": item["label"], "time": item["time"], "available": item["available"], "reason": item["reason"]} for item in plan],
             available=len(available),
-            amount=str(profile.session_price * len(available)),
-            notice=profile.min_notice_hours,
+            **_checkout(request, profile, profile.session_price * len(available)),
         )
     profile, error = _booking_profile(request, slug)
     if error is not None:
@@ -443,6 +533,14 @@ def book_weekly_api(request, slug, slot_id):
         expected = int(request.POST.get("meetings") or "0")
     except ValueError:
         return _fail("تعداد جلسه‌ها معتبر نیست.", 400)
+    if request.POST.get("payment_method") == "wallet":
+        total = profile.session_price * len(available)
+        return _book_paid(
+            request,
+            lambda note: book_weekly(profile, anchor, count, request.user, total, "WALLET", None, note, expected),
+        )
+    if request.POST.get("payment_method") == "IPG":
+        return _refuse_ipg()
     with translation.override("fa"):
         form = ReceiptForm(request.POST, request.FILES, initial={"amount": profile.session_price * len(available)})
         if not form.is_valid():
@@ -658,12 +756,19 @@ def client_payments_api(request):
 
 
 @_client_required
-@require_GET
+@require_http_methods(["GET", "POST"])
 def client_notifications_api(request):
+    if request.method == "POST":
+        note = _mark_note(request.user, _body(request).get("id"))
+        if note is None:
+            return _fail("این اعلان پیدا نشد.", 404)
+        if note.read_at is None:
+            note.read_at = timezone.now()
+            note.save(update_fields=["read_at"])
+        return _ok()
     ensure_daily_card(request.user)
-    notes = list(request.user.notifications.all()[:30])
-    _mark_read(request.user)
-    return _ok(notes=[_note(item) for item in notes])
+    box = _note_box(request)
+    return _ok(box=box, notes=[_note(item) for item in _listed_notes(request.user, box)])
 
 
 @_client_required
@@ -718,11 +823,18 @@ def therapist_home_api(request):
 
 
 @_therapist_required
-@require_GET
+@require_http_methods(["GET", "POST"])
 def therapist_notifications_api(request):
-    notes = list(request.user.notifications.all()[:30])
-    _mark_read(request.user)
-    return _ok(notes=[_note(item) for item in notes])
+    if request.method == "POST":
+        note = _mark_note(request.user, _body(request).get("id"))
+        if note is None:
+            return _fail("این اعلان پیدا نشد.", 404)
+        if note.read_at is None:
+            note.read_at = timezone.now()
+            note.save(update_fields=["read_at"])
+        return _ok()
+    box = _note_box(request)
+    return _ok(box=box, notes=[_note(item) for item in _listed_notes(request.user, box)])
 
 
 @_therapist_required

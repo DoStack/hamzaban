@@ -10,6 +10,7 @@ THERAPIST_GROUP_NAME = "therapist"
 class ClientRegistrationForm(UserCreationForm):
     first_name = forms.CharField(label="نام", max_length=150)
     phone = forms.CharField(label="شماره تماس", max_length=20, required=False)
+    referral_code = forms.CharField(label="کد معرف", max_length=12, required=False)
     email = forms.EmailField(
         label="ایمیل",
         error_messages={"invalid": "یک ایمیل معتبر وارد کنید."},
@@ -36,7 +37,12 @@ class ClientRegistrationForm(UserCreationForm):
         self.fields["first_name"].widget.attrs["autofocus"] = True
         self.fields["phone"].widget.attrs["autocomplete"] = "tel"
         self.fields["phone"].widget.attrs["inputmode"] = "tel"
-        self.order_fields(["first_name", "username", "phone", "email", "password1", "password2"])
+        self.fields["referral_code"].help_text = "اختیاری. اگر کد معرفی را کپی کرده‌اید، اینجا بچسبانید."
+        self.fields["referral_code"].widget.attrs["inputmode"] = "numeric"
+        self.fields["referral_code"].widget.attrs["dir"] = "ltr"
+        self.fields["referral_code"].widget.attrs["autocomplete"] = "off"
+        self.fields["referral_code"].widget.attrs["spellcheck"] = "false"
+        self.order_fields(["first_name", "username", "phone", "email", "password1", "password2", "referral_code"])
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

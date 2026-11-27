@@ -1,5 +1,6 @@
 from django.urls import path
 
+from clients.views import affiliate_account
 from therapy.views import (
     add_student,
     caseload,
@@ -14,6 +15,7 @@ from therapy.views import (
     therapist_home,
     therapist_notifications,
     therapist_sessions,
+    therapist_wallet,
 )
 
 urlpatterns = [
@@ -30,4 +32,7 @@ urlpatterns = [
     path("calendar/callback/", google_callback, name="therapist_google_callback"),
     path("hours/", hours, name="therapist_hours"),
     path("sessions/", therapist_sessions, name="therapist_sessions"),
+    path("affiliate/", affiliate_account, name="therapist_affiliate"),
+    path("wallet/", therapist_wallet, name="therapist_wallet"),
+    path("bank/", therapist_wallet, name="therapist_bank"),
 ]

@@ -1,8 +1,18 @@
 from django.urls import path
 
+from accounting.views import bank_accounts_api, deposit_file, deposits_api, transactions_api, wallet_api, withdrawals_api
+from affiliates.views import affiliate_offer, affiliate_summary
 from therapy import api
 
 urlpatterns = [
+    path("wallet/deposits/<int:pk>/file/", deposit_file, name="api_wallet_deposit_file"),
+    path("wallet/deposits/", deposits_api, name="api_wallet_deposits"),
+    path("wallet/withdrawals/", withdrawals_api, name="api_wallet_withdrawals"),
+    path("wallet/bank-accounts/", bank_accounts_api, name="api_wallet_bank_accounts"),
+    path("wallet/transactions/", transactions_api, name="api_wallet_transactions"),
+    path("wallet/", wallet_api, name="api_wallet"),
+    path("affiliate/offer/", affiliate_offer, name="api_affiliate_offer"),
+    path("affiliate/", affiliate_summary, name="api_affiliate"),
     path("me/", api.me, name="api_me"),
     path("login/", api.login_api, name="api_login"),
     path("logout/", api.logout_api, name="api_logout"),

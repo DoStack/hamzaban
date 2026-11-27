@@ -5,6 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import login, views as auth_views
+from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
@@ -105,13 +106,33 @@ def favicon(request):
 
 
 @ensure_csrf_cookie
-def render_spa(request, spa_app="site", manifest_app=""):
-    return render(request, "spa.html", {"spa_app": spa_app, "manifest_app": manifest_app})
+def render_spa(request, spa_app="site", manifest_app="", page_title="", page_description="", affiliate_share=None):
+    return render(
+        request,
+        "spa.html",
+        {
+            "spa_app": spa_app,
+            "manifest_app": manifest_app,
+            "page_title": page_title,
+            "page_description": page_description,
+            "affiliate_share": affiliate_share,
+        },
+    )
 
 
 @require_GET
 def home(request):
     return render_spa(request, manifest_app="client")
+
+
+@require_GET
+def affiliate_page(request):
+    return render_spa(
+        request,
+        "site",
+        page_title="همکاری در معرفی | هم‌زبان",
+        page_description="با معرفی هم‌زبان، از هر جلسه واجد شرایط سهم بگیرید. مقدار پورسانت همان تنظیم فعلی سیستم است.",
+    )
 
 
 @require_GET
@@ -132,6 +153,22 @@ def client_profile(request):
     return render_spa(request, "client")
 
 
+@login_required
+@require_GET
+def affiliate_account(request):
+    from affiliates.services import ensure_code
+
+    code = ensure_code(request.user)
+    share_url = request.build_absolute_uri(
+        f"{reverse('affiliate_ref', args=[code.code])}?utm_source=client_app&utm_medium=referral&utm_campaign=affiliate"
+    )
+    return render_spa(
+        request,
+        "therapist" if is_therapist(request.user) else "client",
+        affiliate_share={"referral_code": code.code, "referral_url": share_url},
+    )
+
+
 @require_GET
 def therapist_landing(request):
     return render_spa(request, manifest_app="therapist")
@@ -145,8 +182,19 @@ def register(request):
     with translation.override("fa"):
         form = ClientRegistrationForm(request.POST if request.method == "POST" else None)
         if request.method == "POST" and form.is_valid():
-            login(request, form.save())
-            return redirect("client_profile")
+            user = form.save()
+            from affiliates.services import attribute_referral
+            from affiliates.views import take_referral_code
+
+            attribute_referral(
+                user,
+                take_referral_code(request, request.POST.get("referral_code", "")),
+                source="signup",
+            )
+            login(request, user)
+            from affiliates.views import safe_next
+
+            return redirect(safe_next(request.POST.get("next")) or reverse("client_profile"))
 
         if request.method == "GET":
             return render_spa(request, "site")

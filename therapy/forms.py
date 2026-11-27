@@ -23,6 +23,7 @@ from therapy.choices import (
     GENDERS,
 )
 from therapy.models import ClientRecord, TherapistProfile
+from therapy.money import MoneyFormField
 from therapy.services import unique_slug
 
 
@@ -80,7 +81,7 @@ class TherapistRegistrationForm(SpecialtyMixin, ClientRegistrationForm):
     approach = forms.ChoiceField(label="رویکرد", choices=APPROACHES)
     introduction = forms.CharField(label="معرفی", max_length=4000, widget=forms.Textarea(attrs={"rows": 4}))
     currency = forms.ChoiceField(label="ارز", choices=CURRENCIES, initial="IRR")
-    session_price = forms.DecimalField(
+    session_price = MoneyFormField(
         label="قیمت جلسه",
         min_value=1,
         max_digits=12,
@@ -268,7 +269,7 @@ class TherapistProfileForm(SpecialtyMixin, forms.ModelForm):
 
 
 class ReceiptForm(forms.Form):
-    amount = forms.DecimalField(label="مبلغ پرداخت‌شده", min_value=0, max_digits=12, decimal_places=2)
+    amount = MoneyFormField(label="مبلغ پرداخت‌شده", min_value=0, max_digits=12, decimal_places=2)
     reference = forms.CharField(label="شماره پیگیری", max_length=120)
     note = forms.CharField(
         label="توضیح برای درمانگر",

@@ -8,7 +8,7 @@
 {% if totals %}
     <div class="stat-row">
         {% for row in totals %}
-            <div><dt>دریافت‌شده</dt><dd>{{ row.label }}</dd></div>
+            <div><dt>دریافت‌شده</dt><dd class="ltr">{{ row.label }}</dd></div>
         {% endfor %}
     </div>
 {% else %}
@@ -19,7 +19,7 @@
     {% for receipt in pending %}
         <article class="record-card">
             <strong>{{ receipt.booking.client.get_full_name|default:receipt.booking.client.username }}</strong>
-            <p>{{ receipt.amount_label }} · {{ receipt.reference }}</p>
+            <p><span class="ltr">{{ receipt.amount_label }}</span> · {{ receipt.reference }}</p>
             <span class="badge badge--submitted">{{ receipt.get_status_display }}</span>
         </article>
     {% empty %}
@@ -31,7 +31,7 @@
     {% for receipt in received %}
         <article class="record-card">
             <strong>{{ receipt.booking.client.get_full_name|default:receipt.booking.client.username }}</strong>
-            <p>{{ receipt.amount_label }} · {{ receipt.reference }}</p>
+            <p><span class="ltr">{{ receipt.amount_label }}</span> · {{ receipt.reference }}</p>
             <span class="badge badge--accepted">{{ receipt.get_status_display }}</span>
         </article>
     {% empty %}
@@ -43,7 +43,7 @@
     {% for receipt in refunded %}
         <article class="record-card">
             <strong>{{ receipt.booking.client.get_full_name|default:receipt.booking.client.username }}</strong>
-            <p>{{ receipt.amount_label }} · {{ receipt.reference }}</p>
+            <p><span class="ltr">{{ receipt.amount_label }}</span> · {{ receipt.reference }}</p>
             <span class="badge badge--refunded">{{ receipt.get_status_display }}</span>
         </article>
     {% empty %}

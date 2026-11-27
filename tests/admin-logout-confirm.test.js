@@ -5,50 +5,75 @@ import vm from "node:vm";
 
 const script = readFileSync(new URL("../static/js/admin-logout-confirm.js", import.meta.url), "utf8");
 
-function submitLogout(answers, formId = "logout-form") {
+function page() {
+  function make(tag) {
+    return {
+      tag,
+      className: "",
+      textContent: "",
+      type: "",
+      children: [],
+      listeners: {},
+      appendChild(child) { this.children.push(child); return child; },
+      append(...children) { children.forEach((child) => this.appendChild(child)); },
+      addEventListener(type, fn) { this.listeners[type] = fn; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
+      remove() { this.removed = true; },
+    };
+  }
   let submitHandler;
-  const prompts = [];
   const document = {
-    addEventListener(type, handler) {
-      assert.equal(type, "submit");
-      submitHandler = handler;
+    body: make("body"),
+    addEventListener(type, handler) { submitHandler = handler; },
+    createElement: make,
+    querySelector(selector) {
+      if (selector !== ".confirm-dialog") return null;
+      return document.body.children.find((node) => node.className === "confirm-dialog" && !node.removed) || null;
     },
   };
-  const window = {
-    confirm(message) {
-      prompts.push(message);
-      return answers.shift();
-    },
-  };
-  vm.runInNewContext(script, { document, window });
-
-  const event = {
-    target: { matches: (selector) => selector === `#${formId}` },
-    defaultPrevented: false,
-    preventDefault() { this.defaultPrevented = true; },
-  };
-  submitHandler(event);
-  return { event, prompts };
+  vm.runInNewContext(script, { document, window: { confirm() { throw new Error("browser confirm"); } } });
+  return { document, submitHandler };
 }
 
-test("logout submits only after both confirmations", () => {
-  const { event, prompts } = submitLogout([true, true]);
+function button(dialog, label) {
+  const walk = (node) => {
+    if (node.textContent === label) return node;
+    return (node.children || []).map(walk).find(Boolean) || null;
+  };
+  return walk(dialog);
+}
 
-  assert.equal(prompts.length, 2);
-  assert.equal(event.defaultPrevented, false);
+test("admin logout asks once in a modal", () => {
+  const { document, submitHandler } = page();
+  const form = {
+    dataset: {},
+    submitted: false,
+    matches: (selector) => selector === "#logout-form",
+    requestSubmit() { this.submitted = true; },
+  };
+  const event = { target: form, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  submitHandler(event);
+  const dialog = document.querySelector(".confirm-dialog");
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(button(dialog, "از پنل مدیریت خارج می‌شوید؟").tag, "h2");
+  button(dialog, "خروج").listeners.click();
+  assert.equal(form.submitted, true);
+  assert.equal(dialog.removed, true);
 });
 
-test("canceling either confirmation prevents logout", () => {
-  for (const [answers, expectedPrompts] of [[[false], 1], [[true, false], 2]]) {
-    const { event, prompts } = submitLogout(answers);
-    assert.equal(event.defaultPrevented, true);
-    assert.equal(prompts.length, expectedPrompts);
-  }
+test("admin انصراف does not submit", () => {
+  const { document, submitHandler } = page();
+  const form = { dataset: {}, submitted: false, matches: (selector) => selector === "#logout-form", requestSubmit() { this.submitted = true; } };
+  submitHandler({ target: form, preventDefault() {} });
+  button(document.querySelector(".confirm-dialog"), "انصراف").listeners.click();
+  assert.equal(form.submitted, false);
 });
 
-test("other forms are not intercepted", () => {
-  const { event, prompts } = submitLogout([], "login-form");
-
+test("other admin forms are not intercepted", () => {
+  const { document, submitHandler } = page();
+  const event = { target: { matches: () => false }, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  submitHandler(event);
   assert.equal(event.defaultPrevented, false);
-  assert.equal(prompts.length, 0);
+  assert.equal(document.querySelector(".confirm-dialog"), null);
 });

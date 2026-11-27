@@ -83,6 +83,10 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "clients",
     "therapy",
+    "clinics",
+    "accounting",
+    "constants",
+    "affiliates",
 ]
 
 MIDDLEWARE = [
@@ -227,7 +231,7 @@ UNFOLD = {
     },
     "SIDEBAR": {
         "show_search": True,
-        "show_all_applications": False,
+        "show_all_applications": True,
         "navigation": [
             {
                 "title": "داده‌های پایه",
@@ -247,6 +251,7 @@ UNFOLD = {
                 "separator": True,
                 "collapsible": False,
                 "items": [
+                    {"title": "تنظیم‌های سیستم", "icon": "tune", "link": "/admin/constants/systemconfig/", "permission": lambda request: request.user.is_superuser},
                     {"title": "گروه‌ها", "icon": "admin_panel_settings", "link": "/admin/auth/group/"},
                     {"title": "اجازه‌ها", "icon": "key", "link": "/admin/auth/permission/"},
                     {"title": "نوع‌های محتوا", "icon": "category", "link": "/admin/contenttypes/contenttype/"},
@@ -281,10 +286,45 @@ UNFOLD = {
                     {"title": "کارها", "icon": "task_alt", "link": "/admin/therapy/task/"},
                 ],
             },
+            {
+                "title": "کلینیک",
+                "separator": True,
+                "collapsible": False,
+                "items": [
+                    {"title": "کلینیک‌ها", "icon": "domain", "link": "/admin/clinics/clinic/"},
+                    {"title": "عضویت‌ها", "icon": "badge", "link": "/admin/clinics/clinicmembership/", "permission": lambda request: request.user.is_superuser},
+                    {"title": "انتقال‌ها", "icon": "swap_horiz", "link": "/admin/clinics/clinictransfer/", "permission": lambda request: request.user.is_superuser},
+                ],
+            },
+            {
+                "title": "همکاری در معرفی",
+                "separator": True,
+                "collapsible": False,
+                "items": [
+                    {"title": "کدهای معرفی", "icon": "link", "link": "/admin/affiliates/affiliatecode/", "permission": lambda request: request.user.is_superuser},
+                    {"title": "معرفی‌ها", "icon": "group_add", "link": "/admin/affiliates/affiliatereferral/", "permission": lambda request: request.user.is_superuser},
+                    {"title": "کمیسیون‌ها", "icon": "payments", "link": "/admin/affiliates/affiliatecommission/", "permission": lambda request: request.user.is_superuser},
+                ],
+            },
+            {
+                "title": "حسابداری",
+                "separator": True,
+                "collapsible": False,
+                "items": [
+                    {"title": "کیف‌ها", "icon": "account_balance_wallet", "link": "/admin/accounting/wallet/"},
+                    {"title": "گزارش", "icon": "monitoring", "link": "/admin/accounting/wallet/report/", "permission": lambda request: request.user.is_superuser},
+                    {"title": "اسناد", "icon": "receipt_long", "link": "/admin/accounting/journalentry/", "permission": lambda request: request.user.is_superuser},
+                    {"title": "ردیف سند", "icon": "list", "link": "/admin/accounting/journalline/", "permission": lambda request: request.user.is_superuser},
+                    {"title": "واریزها", "icon": "savings", "link": "/admin/accounting/depositrequest/"},
+                    {"title": "برداشت‌ها", "icon": "payments", "link": "/admin/accounting/withdrawalrequest/"},
+                    {"title": "حساب‌های بانکی", "icon": "account_balance", "link": "/admin/accounting/bankaccount/"},
+                ],
+            },
         ],
     },
     "STYLES": ["/static/css/admin.css"],
     "SCRIPTS": [
+        "/static/js/admin-money.js",
         "/static/js/admin-mobile-table.js",
         "/static/js/hour-grid.js",
         "/static/js/admin-logout-confirm.js",

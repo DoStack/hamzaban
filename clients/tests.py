@@ -513,7 +513,7 @@ class AdminTableTests(TestCase):
         self.assertNotContains(queue, approved.display_name)
         self.assertContains(everyone, waiting.display_name)
         self.assertContains(everyone, approved.display_name)
-        self.assertFalse(settings.UNFOLD["SIDEBAR"]["show_all_applications"])
+        self.assertTrue(settings.UNFOLD["SIDEBAR"]["show_all_applications"])
 
     def test_profile_lists_link_related_record_counts(self):
         from datetime import time, timedelta

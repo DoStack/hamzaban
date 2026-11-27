@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 
 const sections = [
   { title: "جلسه‌های من", detail: "تقویم جلسه‌ها و وضعیت هر کدام.", href: "/profile/sessions/", icon: "event" },
-  { title: "پرداخت‌های من", detail: "رسیدهای آفلاین رزرو.", href: "/profile/payments/", icon: "receipt_long" },
+  { title: "کیف پول", detail: "موجودی، شارژ و پرداخت جلسه‌ها.", href: "/profile/wallet/", icon: "account_balance_wallet" },
   { title: "اعلانات", detail: "آخرین خبر هر رویداد.", href: "/profile/notifications/", icon: "notifications" },
   { title: "پیدا کردن درمانگر", detail: "درمانگرهای تأییدشده و وقت آزاد.", href: "/therapists/", icon: "search" },
 ];

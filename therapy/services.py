@@ -256,6 +256,7 @@ def book_slot(slot, client, amount, reference, attachment=None, note=""):
             status=Booking.Status.AWAITING,
             price=profile.session_price,
             currency=profile.currency,
+            clinic_id=profile.clinic_id,
             client_note=(note or "")[:1000],
         )
         receipt = Receipt(booking=booking, amount=amount, reference=reference, status=Receipt.Status.SUBMITTED)
@@ -265,20 +266,21 @@ def book_slot(slot, client, amount, reference, attachment=None, note=""):
         ensure_link(profile, client)
         local = timezone.localtime(locked.starts_at, ZoneInfo(profile.timezone))
         when = f"{format_jalali(local)}، ساعت {local.strftime('%H:%M')}"
-        notify(
-            client,
-            "رسید ثبت شد",
-            "رسید شما برای درمانگر فرستاده شد. جلسه پس از تأیید او قطعی می‌شود.",
-            link=_event_link("client_payments", f"receipt-{receipt.pk}"),
-            event_key=f"booking-{booking.pk}",
-        )
-        notify(
-            profile.user,
-            "رسید جدید",
-            f"یک رسید برای جلسهٔ {when} ثبت شد.",
-            link=_event_link("therapist_sessions", f"booking-{booking.pk}"),
-            event_key=f"booking-{booking.pk}",
-        )
+        if reference != "WALLET":
+            notify(
+                client,
+                "رسید ثبت شد",
+                "رسید شما برای درمانگر فرستاده شد. جلسه پس از تأیید او قطعی می‌شود.",
+                link=_event_link("client_payments", f"receipt-{receipt.pk}"),
+                event_key=f"booking-{booking.pk}",
+            )
+            notify(
+                profile.user,
+                "رسید جدید",
+                f"یک رسید برای جلسهٔ {when} ثبت شد.",
+                link=_event_link("therapist_sessions", f"booking-{booking.pk}"),
+                event_key=f"booking-{booking.pk}",
+            )
     return booking
 
 
@@ -338,6 +340,7 @@ def book_slots(slots, client, amount, reference, attachment=None, note=""):
                 status=Booking.Status.AWAITING,
                 price=profile.session_price,
                 currency=profile.currency,
+                clinic_id=profile.clinic_id,
                 client_note=note,
             )
             receipt = Receipt(booking=booking, amount=part, reference=reference, status=Receipt.Status.SUBMITTED)
@@ -348,20 +351,21 @@ def book_slots(slots, client, amount, reference, attachment=None, note=""):
         ensure_link(profile, client)
         count = len(bookings)
         when = "، ".join(slot_when(item.slot) for item in bookings[:3])
-        notify(
-            client,
-            "رسید ثبت شد",
-            f"رسید {count} جلسه ثبت شد. جلسه‌ها پس از تأیید درمانگر قطعی می‌شوند.",
-            link=_event_link("client_payments", f"receipt-{bookings[0].receipt.pk}"),
-            event_key=f"booking-{bookings[0].pk}",
-        )
-        notify(
-            profile.user,
-            "رسید جدید",
-            f"یک رسید برای {count} جلسه ثبت شد: {when}",
-            link=_event_link("therapist_sessions", f"booking-{bookings[0].pk}"),
-            event_key=f"booking-{bookings[0].pk}",
-        )
+        if reference != "WALLET":
+            notify(
+                client,
+                "رسید ثبت شد",
+                f"رسید {count} جلسه ثبت شد. جلسه‌ها پس از تأیید درمانگر قطعی می‌شوند.",
+                link=_event_link("client_payments", f"receipt-{bookings[0].receipt.pk}"),
+                event_key=f"booking-{bookings[0].pk}",
+            )
+            notify(
+                profile.user,
+                "رسید جدید",
+                f"یک رسید برای {count} جلسه ثبت شد: {when}",
+                link=_event_link("therapist_sessions", f"booking-{bookings[0].pk}"),
+                event_key=f"booking-{bookings[0].pk}",
+            )
     return bookings
 
 
@@ -434,6 +438,12 @@ def book_weekly(profile, anchor, count, client, amount, reference, attachment, n
         return book_slots(slots, client, amount, reference, attachment, note)
 
 
+def _release_session_hold(booking):
+    from accounting.services import release_session_payment
+
+    release_session_payment(booking)
+
+
 def _sync_calendar(booking_id, publish):
     from therapy.google_calendar import GoogleCalendarError, drop_booking_event, publish_booking
 
@@ -460,6 +470,50 @@ def _sync_calendar(booking_id, publish):
             link=_event_link("client_sessions", f"booking-{booking.pk}"),
             event_key=f"booking-{booking.pk}",
         )
+
+
+def confirm_wallet_booking(booking):
+    """The full fee is already in the Hamzaban wallet. Confirm the session without a therapist receipt check.
+
+    The therapist share stays unsettled until a later settlement rule says how to split it.
+    """
+    with transaction.atomic():
+        profile = TherapistProfile.objects.select_for_update().get(pk=booking.therapist_id)
+        booking = Booking.objects.select_for_update().get(pk=booking.pk)
+        receipt = Receipt.objects.select_for_update().get(booking=booking)
+        if booking.status != Booking.Status.AWAITING or receipt.status != Receipt.Status.SUBMITTED:
+            return booking.pk
+        receipt.status = Receipt.Status.ACCEPTED
+        receipt.save(update_fields=["status"])
+        booking.status = Booking.Status.CONFIRMED
+        booking.save(update_fields=["status"])
+        if booking.slot_id:
+            Slot.objects.filter(pk=booking.slot_id).update(status=Slot.Status.BOOKED)
+        gap = timedelta(minutes=profile.gap_minutes)
+        Slot.objects.filter(
+            profile=profile,
+            status=Slot.Status.OPEN,
+            starts_at__lt=booking.ends_at + gap,
+            ends_at__gt=booking.starts_at - gap,
+        ).delete()
+        when = slot_when(booking.slot) if booking.slot_id else ""
+        notify(
+            booking.client,
+            "جلسه قطعی شد",
+            "مبلغ کامل به کیف هم‌زبان پرداخت شد و جلسه رزرو شد.",
+            link=_event_link("client_sessions", f"booking-{booking.pk}"),
+            event_key=f"booking-{booking.pk}",
+        )
+        notify(
+            profile.user,
+            "جلسه رزرو شد",
+            f"جلسهٔ {when} قطعی شد. مبلغ نزد هم‌زبان است و تسویهٔ سهم شما بعداً انجام می‌شود.",
+            link=_event_link("therapist_sessions", f"booking-{booking.pk}"),
+            event_key=f"booking-{booking.pk}",
+        )
+        booking_id = booking.pk
+    _sync_calendar(booking_id, publish=True)
+    return booking_id
 
 
 def accept_receipt(receipt):
@@ -531,9 +585,10 @@ def reject_receipt(receipt):
             booking.client,
             "رسید رد شد",
             "درمانگر این رسید را نپذیرفت. اگر وقت آزاد باشد می‌توانید دوباره رزرو کنید.",
-            link=_event_link("client_payments", f"receipt-{receipt.pk}"),
+            link=_event_link("client_wallet", f"receipt-{receipt.pk}"),
             event_key=f"booking-{booking.pk}",
         )
+        _release_session_hold(booking)
     return True
 
 
@@ -575,8 +630,14 @@ def cancel_booking(booking, now=None, enforce_notice=True):
             link=_event_link("therapist_sessions", f"booking-{booking.pk}"),
             event_key=f"booking-{booking.pk}",
         )
+        _release_session_hold(booking)
         booking_id = booking.pk
+        refunded = booking.status == Booking.Status.REFUNDED
     _sync_calendar(booking_id, publish=False)
+    if refunded:
+        from affiliates.services import reverse_commission
+
+        reverse_commission(booking, reason="لغو جلسه")
     return Booking.objects.get(pk=booking_id)
 
 
@@ -588,6 +649,9 @@ def complete_booking(booking, now=None):
         raise CancelError("هنوز زمان جلسه نرسیده است.")
     booking.status = Booking.Status.COMPLETED
     booking.save(update_fields=["status"])
+    from affiliates.services import earn_commission
+
+    earn_commission(booking)
     return booking
 
 
@@ -633,6 +697,9 @@ def _refund_locked_profile(profile, now):
             link=_event_link("client_sessions", f"booking-{booking.pk}"),
             event_key=f"booking-{booking.pk}",
         )
+        from affiliates.services import reverse_commission
+
+        reverse_commission(booking, reason="تعلیق درمانگر")
     profile.slots.filter(starts_at__gt=now).delete()
     notify(
         profile.user,

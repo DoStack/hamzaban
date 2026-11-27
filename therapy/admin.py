@@ -4,8 +4,14 @@ from django.http import Http404
 from django.db.models import Count
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
+
+from clinics.admin import render_transfer
+from clinics.models import ClinicTransfer
+from clinics.admin_scope import ClinicScopedAdminMixin, clinic_filter
+from clinics.permissions import scope_ids
 from django.utils.html import format_html
-from unfold.admin import ModelAdmin
+from affiliates.models import AffiliateCommission
+from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
 
 from therapy.models import (
@@ -28,6 +34,36 @@ from therapy.choices import DAY_LABELS, DISPLAY_DAYS
 from therapy.forms import AdminTherapistWizardForm, TherapistProfileAdminForm, chosen_week_cells
 from therapy.services import replace_cells, review_deadline, review_is_late, shown_on_site
 
+class TaskDoneFilter(admin.SimpleListFilter):
+    title = "انجام"
+    parameter_name = "done"
+
+    def lookups(self, request, model_admin):
+        return (("yes", "انجام‌شده"), ("no", "باز"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(completed_at__isnull=False)
+        if self.value() == "no":
+            return queryset.filter(completed_at__isnull=True)
+        return queryset
+
+
+class NotificationReadFilter(admin.SimpleListFilter):
+    title = "خوانده شدن"
+    parameter_name = "read"
+
+    def lookups(self, request, model_admin):
+        return (("yes", "خوانده‌شده"), ("no", "نخوانده"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(read_at__isnull=False)
+        if self.value() == "no":
+            return queryset.filter(read_at__isnull=True)
+        return queryset
+
+
 WIZARD_STEPS = (
     ("حساب کاربری", ("first_name", "username", "email", "password1", "password2")),
     ("پروفایل", ("display_name", "photo", "gender", "languages", "years_experience", "phone")),
@@ -37,7 +73,7 @@ WIZARD_STEPS = (
     ("فعال‌سازی", ()),
 )
 
-# Waiting is amber, active is green, booked is blue, finished is gray, and blocked is red.
+# Confirm is green, in progress is orange, rejected is red, cancelled is gray, finished is blue.
 STATUS_CHIPS = {
     "PENDING": "warning",
     "APPROVED": "success",
@@ -45,18 +81,18 @@ STATUS_CHIPS = {
     "SUSPENDED": "danger",
     "OPEN": "success",
     "HELD": "warning",
-    "BOOKED": "info",
+    "BOOKED": "success",
     "AWAITING": "warning",
     "CONFIRMED": "success",
-    "COMPLETED": "muted",
-    "CANCELLED": "danger",
+    "COMPLETED": "info",
+    "CANCELLED": "canceled",
     "SUBMITTED": "warning",
     "ACCEPTED": "success",
     "REFUNDED": "danger",
     "UNREAD": "warning",
-    "READ": "muted",
+    "READ": "info",
     "OPEN_TASK": "warning",
-    "DONE": "muted",
+    "DONE": "info",
     "LATE": "danger",
     "ON_TIME": "success",
 }
@@ -84,13 +120,57 @@ def hour_rows(selected):
     return rows
 
 
+class TherapistTransferInline(TabularInline):
+    model = ClinicTransfer
+    fk_name = "therapist"
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    verbose_name_plural = "انتقال‌های کلینیک"
+    fields = ("from_clinic", "to_clinic", "actor", "resolved_future", "created_at")
+    readonly_fields = fields
+
+    def has_view_permission(self, request, obj=None):
+        parent = self.admin_site._registry[self.parent_model]
+        return parent.has_view_permission(request, obj)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class BookingCommissionInline(TabularInline):
+    model = AffiliateCommission
+    fk_name = "session"
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    verbose_name_plural = "کمیسیون معرفی"
+    fields = ("affiliate", "commission_amount", "commission_currency", "status", "created_at")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 def count_link(count, url_name, lookup, value):
     url = f"{reverse(url_name)}?{lookup}={value}"
     return format_html('<a href="{}">{}</a>', url, count)
 
 
 @admin.register(TherapistProfile)
-class TherapistProfileAdmin(ModelAdmin):
+class TherapistProfileAdmin(ClinicScopedAdminMixin, ModelAdmin):
     list_display = (
         "display_name",
         "status_badge",
@@ -107,12 +187,17 @@ class TherapistProfileAdmin(ModelAdmin):
         "review_state",
         "session_price",
         "currency",
+        "clinic",
     )
-    list_filter = ("status",)
+    list_filter = ("status", "currency", clinic_filter("clinic_id"))
     search_fields = ("display_name", "license_number", "user__username", "user__email")
-    readonly_fields = ("reviewed_at", "created_at", "review_state", "license_link")
+    readonly_fields = ("reviewed_at", "created_at", "review_state", "license_link", "clinic")
     actions = ("approve_selected", "suspend_selected")
     form = TherapistProfileAdminForm
+    inlines = (TherapistTransferInline,)
+
+    class Media:
+        js = ("js/admin-reject-reason.js",)
     change_list_template = "admin/therapy/therapistprofile/change_list.html"
     change_form_template = "admin/therapy/therapistprofile/change_form.html"
 
@@ -128,6 +213,11 @@ class TherapistProfileAdmin(ModelAdmin):
                 "<path:object_id>/publish/",
                 self.admin_site.admin_view(self.publish_view),
                 name="%s_%s_publish" % info,
+            ),
+            path(
+                "<path:object_id>/transfer/",
+                self.admin_site.admin_view(self.transfer_view),
+                name="%s_%s_transfer" % info,
             ),
         ] + super().get_urls()
 
@@ -171,6 +261,11 @@ class TherapistProfileAdmin(ModelAdmin):
         extra_context = extra_context or {}
         if object_id and self.model is TherapistProfile:
             profile = self.get_object(request, object_id)
+            if profile is not None and request.user.is_superuser:
+                extra_context["clinic_transfer_url"] = reverse(
+                    "admin:therapy_therapistprofile_transfer",
+                    args=[profile.pk],
+                )
             if profile is not None and not shown_on_site(profile):
                 extra_context["show_site_activation"] = True
                 extra_context["site_activation_url"] = reverse(
@@ -208,15 +303,27 @@ class TherapistProfileAdmin(ModelAdmin):
             "opts": self.model._meta,
         }
         return render(request, "admin/therapy/therapist_publish.html", context)
+
+    def transfer_view(self, request, object_id):
+        profile = self.get_object(request, object_id)
+        if profile is None:
+            raise Http404
+        return render_transfer(request, profile)
+
+    def get_fieldsets(self, request, obj=None):
+        if scope_ids(request.user) is not None:
+            return (("درمانگر", {"fields": ("display_name", "status", "clinic")}),)
+        return super().get_fieldsets(request, obj)
+
     fieldsets = (
-        ("بررسی", {"fields": ("user", "display_name", "slug", "status", "rejection_code", "review_state", "reviewed_at", "created_at")}),
+        ("بررسی", {"fields": ("user", "display_name", "slug", "clinic", "status", "rejection_code", "review_state", "reviewed_at", "created_at")}),
         ("پروفایل", {"fields": ("photo", "gender", "languages", "years_experience", "phone", "approach", "specialties", "education", "introduction")}),
         ("مجوز", {"fields": ("license_type", "license_number", "license_country", "license_file", "license_link")}),
         ("جلسه", {"fields": ("currency", "session_price", "timezone", "min_notice_hours", "horizon_days", "gap_minutes")}),
     )
 
     def get_queryset(self, request):
-        return super().get_queryset(request).annotate(
+        return super().get_queryset(request).select_related("clinic").annotate(
             cell_count=Count("cells", distinct=True),
             closure_count=Count("closures", distinct=True),
             slot_count=Count("slots", distinct=True),
@@ -300,7 +407,7 @@ class TherapistProfileAdmin(ModelAdmin):
 
 @admin.register(TherapistReviewQueue)
 class TherapistReviewQueueAdmin(TherapistProfileAdmin):
-    list_filter = ()
+    list_filter = ("currency", clinic_filter("clinic_id"))
     change_list_template = None
     change_form_template = None
 
@@ -309,9 +416,15 @@ class TherapistReviewQueueAdmin(TherapistProfileAdmin):
 
 
 @admin.register(Booking)
-class BookingAdmin(ModelAdmin):
-    list_display = ("id", "client", "therapist", "starts_at", "status_badge", "price", "currency")
-    list_filter = ("status", "therapist", "client")
+class BookingAdmin(ClinicScopedAdminMixin, ModelAdmin):
+    list_display = ("id", "client", "therapist", "starts_at", "status_badge", "price", "currency", "clinic")
+    list_filter = (
+        "status",
+        clinic_filter("clinic_id"),
+        ("therapist", admin.RelatedOnlyFieldListFilter),
+        ("client", admin.RelatedOnlyFieldListFilter),
+        "currency",
+    )
     search_fields = ("client__username", "therapist__display_name")
     raw_id_fields = ("client", "therapist", "slot")
 
@@ -322,12 +435,40 @@ class BookingAdmin(ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def get_inlines(self, request, obj):
+        if scope_ids(request.user) is not None:
+            return []
+        return [BookingCommissionInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("clinic", "therapist", "client")
+
+    def get_fields(self, request, obj=None):
+        if scope_ids(request.user) is not None:
+            return ["therapist", "starts_at", "ends_at", "status", "clinic"]
+        return super().get_fields(request, obj)
+
+    def get_list_display(self, request):
+        if scope_ids(request.user) is not None:
+            return ("id", "therapist", "starts_at", "status_badge", "clinic")
+        return super().get_list_display(request)
+
+    def get_search_fields(self, request):
+        if scope_ids(request.user) is not None:
+            return ("therapist__display_name",)
+        return super().get_search_fields(request)
+
 
 @admin.register(Receipt)
 class ReceiptAdmin(ModelAdmin):
     list_display = ("reference", "booking", "amount", "status_badge", "created_at")
-    list_filter = ("status", "booking__therapist", "booking__client")
-    search_fields = ("reference", "booking__client__username")
+    list_filter = (
+        "status",
+        "booking__currency",
+        ("booking__therapist", admin.RelatedOnlyFieldListFilter),
+        ("booking__client", admin.RelatedOnlyFieldListFilter),
+    )
+    search_fields = ("reference", "booking__client__username", "booking__therapist__display_name")
     raw_id_fields = ("booking",)
 
     @display(description="وضعیت", ordering="status", label=STATUS_CHIPS)
@@ -341,33 +482,69 @@ class ReceiptAdmin(ModelAdmin):
 @admin.register(ClientLink)
 class ClientLinkAdmin(ModelAdmin):
     list_display = ("therapist", "client", "created_at")
-    list_filter = ("therapist", "client")
+    list_filter = (
+        ("therapist", admin.RelatedOnlyFieldListFilter),
+        ("client", admin.RelatedOnlyFieldListFilter),
+    )
     search_fields = ("therapist__display_name", "client__username")
     raw_id_fields = ("therapist", "client")
 
 
 @admin.register(AvailabilityCell)
-class AvailabilityCellAdmin(ModelAdmin):
-    list_display = ("profile", "weekday", "start")
-    list_filter = ("profile", "weekday")
+class AvailabilityCellAdmin(ClinicScopedAdminMixin, ModelAdmin):
+    clinic_lookup = "profile__clinic_id__in"
+    list_display = ("profile", "weekday", "start", "clinic_name")
+    list_filter = (clinic_filter("profile__clinic_id"), ("profile", admin.RelatedOnlyFieldListFilter), "weekday")
     search_fields = ("profile__display_name",)
     raw_id_fields = ("profile",)
+
+    def clinic_id_of(self, obj):
+        return obj.profile.clinic_id
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("profile__clinic")
+
+    @admin.display(description="کلینیک")
+    def clinic_name(self, obj):
+        return obj.profile.clinic
 
 
 @admin.register(AvailabilityClosure)
-class AvailabilityClosureAdmin(ModelAdmin):
-    list_display = ("profile", "date", "start")
-    list_filter = ("profile",)
+class AvailabilityClosureAdmin(ClinicScopedAdminMixin, ModelAdmin):
+    clinic_lookup = "profile__clinic_id__in"
+    list_display = ("profile", "date", "start", "clinic_name")
+    list_filter = (clinic_filter("profile__clinic_id"), ("profile", admin.RelatedOnlyFieldListFilter))
     search_fields = ("profile__display_name",)
     raw_id_fields = ("profile",)
+
+    def clinic_id_of(self, obj):
+        return obj.profile.clinic_id
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("profile__clinic")
+
+    @admin.display(description="کلینیک")
+    def clinic_name(self, obj):
+        return obj.profile.clinic
 
 
 @admin.register(Slot)
-class SlotAdmin(ModelAdmin):
-    list_display = ("profile", "starts_at", "ends_at", "status_badge")
-    list_filter = ("status", "profile")
+class SlotAdmin(ClinicScopedAdminMixin, ModelAdmin):
+    clinic_lookup = "profile__clinic_id__in"
+    list_display = ("profile", "starts_at", "ends_at", "status_badge", "clinic_name")
+    list_filter = ("status", clinic_filter("profile__clinic_id"), ("profile", admin.RelatedOnlyFieldListFilter))
     search_fields = ("profile__display_name",)
     raw_id_fields = ("profile",)
+
+    def clinic_id_of(self, obj):
+        return obj.profile.clinic_id
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("profile__clinic")
+
+    @admin.display(description="کلینیک")
+    def clinic_name(self, obj):
+        return obj.profile.clinic
 
     @display(description="وضعیت", ordering="status", label=STATUS_CHIPS)
     def status_badge(self, obj):
@@ -377,7 +554,10 @@ class SlotAdmin(ModelAdmin):
 @admin.register(ClientRecord)
 class ClientRecordAdmin(ModelAdmin):
     list_display = ("link",)
-    list_filter = ("link__therapist", "link__client")
+    list_filter = (
+        ("link__therapist", admin.RelatedOnlyFieldListFilter),
+        ("link__client", admin.RelatedOnlyFieldListFilter),
+    )
     search_fields = ("link__client__username", "link__therapist__display_name")
     raw_id_fields = ("link",)
 
@@ -396,7 +576,8 @@ class ClientProfileAdmin(ModelAdmin):
         "mood_count",
         "task_count",
     )
-    search_fields = ("user__username", "phone", "telegram_username")
+    list_filter = ("user__is_active",)
+    search_fields = ("user__username", "user__email", "phone", "telegram_username")
     raw_id_fields = ("user",)
 
     def get_queryset(self, request):
@@ -442,7 +623,7 @@ class ClientProfileAdmin(ModelAdmin):
 @admin.register(MoodLog)
 class MoodLogAdmin(ModelAdmin):
     list_display = ("client", "emoji", "word", "logged_on")
-    list_filter = ("client",)
+    list_filter = (("client", admin.RelatedOnlyFieldListFilter),)
     search_fields = ("client__username", "word")
     raw_id_fields = ("client",)
 
@@ -450,8 +631,13 @@ class MoodLogAdmin(ModelAdmin):
 @admin.register(Task)
 class TaskAdmin(ModelAdmin):
     list_display = ("title", "client", "therapist", "kind", "due_on", "status_badge")
-    list_filter = ("kind", "therapist", "client")
-    search_fields = ("title", "client__username")
+    list_filter = (
+        "kind",
+        ("therapist", admin.RelatedOnlyFieldListFilter),
+        ("client", admin.RelatedOnlyFieldListFilter),
+        TaskDoneFilter,
+    )
+    search_fields = ("title", "client__username", "therapist__display_name")
     raw_id_fields = ("client", "therapist")
 
     @display(description="وضعیت", ordering="completed_at", label=STATUS_CHIPS)
@@ -464,7 +650,7 @@ class TaskAdmin(ModelAdmin):
 @admin.register(Notification)
 class NotificationAdmin(ModelAdmin):
     list_display = ("title", "user", "event_key", "status_badge", "created_at")
-    list_filter = ("user",)
+    list_filter = (("user", admin.RelatedOnlyFieldListFilter), NotificationReadFilter)
     search_fields = ("title", "user__username", "event_key")
     raw_id_fields = ("user",)
 

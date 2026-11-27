@@ -11,7 +11,7 @@
         {% for receipt in receipts %}
             <article class="record-card payment-card" id="receipt-{{ receipt.pk }}">
                 <div class="record-card__row">
-                    <strong>{{ receipt.amount_label }}</strong>
+                    <strong class="ltr">{{ receipt.amount_label }}</strong>
                     <span class="badge badge--{{ receipt.status|lower }}">{{ receipt.get_status_display }}</span>
                 </div>
                 <div class="payment-card__meta">

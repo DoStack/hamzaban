@@ -475,7 +475,7 @@ class PanelSmokeTests(TestCase):
                 "note": "می‌خواهم دربارهٔ خواب حرف بزنیم.",
             },
         )
-        self.assertRedirects(booked, reverse("client_payments"))
+        self.assertRedirects(booked, reverse("client_wallet"))
         booking = Booking.objects.get(client=self.client_user)
         self.assertEqual(booking.client_note, "می‌خواهم دربارهٔ خواب حرف بزنیم.")
         local = timezone.localtime(booking.starts_at)
@@ -950,3 +950,111 @@ class DatabaseStorageTests(TestCase):
             self.assertTrue(storage.exists(profile.license_file.name))
         finally:
             field.storage = original
+
+
+class AdminDateTests(TestCase):
+    def test_tables_show_jalali_and_keep_gregorian_on_the_tooltip(self):
+        profile = make_profile(status=TherapistProfile.Status.APPROVED)
+        client = make_client(username="date-client")
+        when = timezone.make_aware(datetime(2026, 11, 27, 15, 30))
+        booking = Booking.objects.create(
+            client=client,
+            therapist=profile,
+            starts_at=when,
+            ends_at=when + timedelta(minutes=30),
+            status=Booking.Status.CONFIRMED,
+            price=profile.session_price,
+            currency=profile.currency,
+        )
+        AvailabilityClosure.objects.create(profile=profile, date=date(2026, 11, 27), start=time(9, 0))
+        root = get_user_model().objects.create_superuser(username="date-root", password="Safe-pass-48", email="date-root@example.com")
+        self.client.force_login(root)
+        local = timezone.localtime(booking.starts_at)
+        bookings = self.client.get(reverse("admin:therapy_booking_changelist"))
+        self.assertContains(bookings, format_jalali(local))
+        self.assertContains(bookings, f'title="{local.strftime("%Y-%m-%d %H:%M")}"')
+        closures = self.client.get(reverse("admin:therapy_availabilityclosure_changelist"))
+        self.assertContains(closures, format_jalali(date(2026, 11, 27)))
+        self.assertContains(closures, 'title="2026-11-27"')
+        self.assertContains(closures, "9:00")
+
+
+class WalletCheckoutTests(TestCase):
+    def test_session_is_paid_from_the_wallet_without_splitting_revenue(self):
+        from accounting.models import Wallet
+        from accounting.services import approve_deposit, available_balance, ensure_wallet, held_balance, request_deposit
+
+        profile = make_profile(status=TherapistProfile.Status.APPROVED, with_hours=True)
+        client = make_client(username="payer")
+        root = get_user_model().objects.create_superuser(username="pay-root", password="Safe-pass-48", email="pay-root@example.com")
+        wallet = ensure_wallet(Wallet.Owner.CLIENT, user=client, currency="IRR")
+        approve_deposit(
+            request_deposit(
+                wallet=wallet,
+                user=client,
+                amount=profile.session_price,
+                currency="IRR",
+                receipt=SimpleUploadedFile("receipt.png", b"\x89PNG\r\n", content_type="image/png"),
+            ),
+            root,
+        )
+        open_slots = list(profile.slots.filter(status=Slot.Status.OPEN, starts_at__gte=timezone.now() + timedelta(days=2)).order_by("starts_at"))
+        first = open_slots[0]
+        second = next(item for item in open_slots if item.starts_at >= first.starts_at + timedelta(days=1))
+        self.client.force_login(client)
+        quote = self.client.get(reverse("api_book", args=[profile.slug, first.pk])).json()
+        self.assertFalse(quote["ipg_available"])
+        self.assertEqual(Decimal(quote["wallet_available"]), profile.session_price)
+        paid = self.client.post(reverse("api_book", args=[profile.slug, first.pk]), {"payment_method": "wallet", "note": "خواب"})
+        self.assertTrue(paid.json()["ok"])
+        booking = Booking.objects.get(client=client)
+        self.assertEqual(booking.status, Booking.Status.CONFIRMED)
+        self.assertEqual(booking.receipt.status, Receipt.Status.ACCEPTED)
+        self.assertEqual(booking.slot.status, Slot.Status.BOOKED)
+        self.assertEqual(available_balance(wallet), Decimal("0"))
+        clearing = Wallet.objects.get(owner_type=Wallet.Owner.PLATFORM, wallet_type=Wallet.Kind.CLEARING, currency="IRR")
+        self.assertEqual(held_balance(clearing), profile.session_price)
+        blocked = self.client.post(reverse("api_book", args=[profile.slug, second.pk]), {"payment_method": "wallet"})
+        self.assertFalse(blocked.json()["ok"])
+        self.assertIn("شارژ", blocked.json()["message"])
+        self.assertEqual(Booking.objects.filter(client=client).count(), 1)
+        gateway = self.client.post(reverse("api_book", args=[profile.slug, second.pk]), {"payment_method": "IPG"})
+        self.assertIn("فعال نیست", gateway.json()["message"])
+        self.assertEqual(Booking.objects.filter(client=client).count(), 1)
+        from django.core.cache import cache
+        from constants.models import SystemConfig
+
+        SystemConfig.objects.filter(key="WALLET_IPG_ENABLED").update(value="true")
+        cache.clear()
+        opened = self.client.get(reverse("api_book", args=[profile.slug, second.pk])).json()
+        self.assertTrue(opened["ipg_available"])
+        still_closed = self.client.post(reverse("api_book", args=[profile.slug, second.pk]), {"payment_method": "IPG"})
+        self.assertIn("وصل نیست", still_closed.json()["message"])
+        self.assertEqual(Booking.objects.filter(client=client).count(), 1)
+        cancel_booking(booking, enforce_notice=False)
+        self.assertEqual(available_balance(wallet), profile.session_price)
+        self.assertRedirects(self.client.get(reverse("client_payments")), reverse("client_wallet"))
+
+
+class NotificationBoxTests(TestCase):
+    def test_read_notices_are_only_the_last_thirty_days(self):
+        user = make_client(username="note-reader")
+        other = make_client(username="note-other")
+        unread = Notification.objects.create(user=user, title="خبر تازه", body="هنوز باز است")
+        Notification.objects.create(user=user, title="خبر اخیر", body="خوانده شد", read_at=timezone.now() - timedelta(days=2))
+        Notification.objects.create(user=user, title="خبر کهنه", body="قدیمی است", read_at=timezone.now() - timedelta(days=31))
+        self.client.force_login(user)
+        waiting = self.client.get(reverse("api_client_notifications")).json()
+        waiting_titles = [item["title"] for item in waiting["notes"]]
+        self.assertIn("خبر تازه", waiting_titles)
+        self.assertNotIn("خبر اخیر", waiting_titles)
+        self.assertNotIn("خبر کهنه", waiting_titles)
+        read = self.client.get(reverse("api_client_notifications"), {"box": "read"}).json()
+        self.assertEqual([item["title"] for item in read["notes"]], ["خبر اخیر"])
+        marked = self.client.post(reverse("api_client_notifications"), {"id": unread.pk})
+        self.assertTrue(marked.json()["ok"])
+        unread.refresh_from_db()
+        self.assertIsNotNone(unread.read_at)
+        self.client.force_login(other)
+        denied = self.client.post(reverse("api_client_notifications"), {"id": unread.pk})
+        self.assertEqual(denied.status_code, 404)

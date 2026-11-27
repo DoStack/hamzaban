@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>{{ profile.display_name }} الان در «{{ profile.clinic }}» است. رزروهای قبلی در همان کلینیک می‌مانند.</p>
+{% if error %}<p>{{ error }}</p>{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <p>
+        <label for="id_clinic">کلینیک مقصد</label>
+        <select id="id_clinic" name="clinic">
+            {% for clinic in clinics %}
+                <option value="{{ clinic.pk }}">{{ clinic.name }}</option>
+            {% endfor %}
+        </select>
+    </p>
+    <p>
+        <label>
+            <input type="checkbox" name="resolve_future" value="1">
+            رزروهای فعال آینده در کلینیک قبلی بمانند و انتقال انجام شود
+        </label>
+    </p>
+    <button type="submit">انتقال</button>
+</form>
+{% endblock %}

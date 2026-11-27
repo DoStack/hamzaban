@@ -1,4 +1,4 @@
-const CACHE = "hamzaban-static-v4";
+const CACHE = "hamzaban-static-v6";
 const FILES = [
   "/static/css/fonts.css",
   "/static/favicon.svg",
@@ -17,13 +17,17 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
-      .then((windows) => Promise.all(windows.map((client) => client.navigate(client.url))))
   );
 });
 
-function fresh(request) {
-  return fetch(request.url, { cache: "no-store", credentials: "include" });
+async function fresh(request) {
+  const response = await fetch(request, { cache: "no-store" });
+  if (!response.redirected) return response;
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
 }
 
 self.addEventListener("fetch", (event) => {

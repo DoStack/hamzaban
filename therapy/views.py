@@ -183,7 +183,7 @@ def book(request, slug, slot_id):
                 messages.error(request, "این وقت همین حالا گرفته شد. وقت دیگری را انتخاب کنید.")
                 return redirect("therapist_detail", slug=slug)
             messages.success(request, "رسید ثبت شد و درمانگر آن را می‌بیند.")
-            return redirect("client_payments")
+            return redirect("client_wallet")
         if request.method == "GET":
             return redirect(f"{reverse('therapist_detail', args=[profile.slug])}?slot={slot.pk}")
         return render(
@@ -217,7 +217,7 @@ def client_sessions(request):
 @client_only
 @require_GET
 def client_payments(request):
-    return render_spa(request, "client")
+    return redirect("client_wallet")
 
 
 @client_only
@@ -268,6 +268,12 @@ def complete_task(request, task_id):
 
 @therapist_only
 @require_GET
+def therapist_wallet(request):
+    return render_spa(request, "therapist")
+
+
+@therapist_only
+@require_GET
 def therapist_home(request):
     profile = request.therapist_profile
     zone = ZoneInfo(profile.timezone)
@@ -295,8 +301,6 @@ def therapist_home(request):
 @therapist_only
 @require_GET
 def therapist_notifications(request):
-    notes = list(request.user.notifications.all()[:30])
-    request.user.notifications.filter(read_at__isnull=True).update(read_at=timezone.now())
     return render_spa(request, "therapist")
 
 

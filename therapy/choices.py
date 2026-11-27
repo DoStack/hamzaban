@@ -106,4 +106,4 @@ def format_money(amount, currency):
         text = f"{Decimal(amount).quantize(Decimal('1')):,.0f}"
     else:
         text = f"{Decimal(amount):,.2f}"
-    return f"{text} {label}"
+    return f"{label} {text}"

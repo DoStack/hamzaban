@@ -31,7 +31,7 @@ function usePath() {
       if (link.hasAttribute("data-reload")) return;
       const here = document.getElementById("app")?.dataset.app || "site";
       if (appShell(url.pathname) !== here) return;
-      if (/^\/(admin|api|receipts|licenses|static|sw\.js|manifest\.webmanifest)/.test(url.pathname)) return;
+      if (/^\/(admin|api|receipts|licenses|static|ref|sw\.js|manifest\.webmanifest)/.test(url.pathname)) return;
       if (url.pathname.startsWith("/therapist/calendar/")) return;
       event.preventDefault();
       go(url.pathname + url.search + url.hash);
@@ -146,6 +146,36 @@ function DetailSkeleton() {
         <Bone className="bone--button" />
         <Bone className="bone--button" />
       </aside>
+    </div>
+  );
+}
+
+function WalletSkeleton() {
+  return (
+    <div role="status" aria-label="در حال بارگذاری">
+      <section className="wallet-hero skeleton" aria-hidden="true">
+        <div className="wallet-hero__top">
+          <Bone className="bone--eye" />
+          <Bone className="bone--details" />
+        </div>
+        <Bone className="bone--balance" />
+        <div className="wallet-hero__actions">
+          <Bone className="bone--button" />
+          <Bone className="bone--square" />
+        </div>
+      </section>
+      <Bone className="bone--title wallet-skeleton__title" />
+      <div className="panel-grid">
+        {Array.from({ length: 3 }, (_, index) => (
+          <article className="record-card skeleton wallet-row" key={index} aria-hidden="true">
+            <div className="record-card__row">
+              <Bone className="bone--line bone--short" />
+              <Bone className="bone--chip" />
+            </div>
+            <Bone className="bone--line" />
+          </article>
+        ))}
+      </div>
     </div>
   );
 }
@@ -293,6 +323,387 @@ function useMe() {
   return useContext(MeContext);
 }
 
+function groupMoney(raw) {
+  const text = String(raw ?? "").replace(/,/g, "");
+  const match = text.match(/^(\d*)(\.?\d{0,2})/);
+  if (!match || (!match[1] && !match[2])) return "";
+  const whole = match[1].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${whole}${match[2]}`;
+}
+
+function commaNumber(value, digits = 0) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(number);
+}
+
+function MoneyFigure({ unit, sign = "", amount, hidden = false, children }) {
+  if (hidden) {
+    return (
+      <span className="money" dir="ltr">
+        {unit == null ? null : <span className="money-unit">{unit}</span>}
+        <span className="money-amount" dir="ltr">••••</span>
+      </span>
+    );
+  }
+  if (unit == null) return <span className="money" dir="ltr">{children}</span>;
+  return (
+    <span className="money" dir="ltr">
+      <span className="money-unit">{unit}</span>
+      <span className="money-amount" dir="ltr">{sign}{amount}</span>
+    </span>
+  );
+}
+
+function walletMoney(amount, currency, effect, hidden = false) {
+  const text = commaNumber(amount, currency === "IRR" ? 0 : 2);
+  const unit = currency === "USD" ? "دلار" : currency === "EUR" ? "یورو" : "تومان";
+  const sign = effect === "out" ? "-" : effect === "in" ? "+" : "";
+  return <MoneyFigure unit={unit} sign={sign} amount={text} hidden={hidden} />;
+}
+
+function displayMoney(raw) {
+  return groupMoney(raw).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+}
+
+function MoneyInput({ id, name, defaultValue = "", required = false, value, onValue }) {
+  const [inner, setInner] = useState(() => displayMoney(defaultValue));
+  const shown = value === undefined ? inner : value;
+  function update(next) {
+    const text = displayMoney(next);
+    if (value === undefined) setInner(text);
+    if (onValue) onValue(text);
+  }
+  return <input id={id} name={name} className="ltr" inputMode="decimal" required={required} value={shown} onChange={(event) => update(event.target.value)} />;
+}
+
+function stripMoney(body) {
+  ["amount", "session_price"].forEach((key) => {
+    if (body.has(key)) body.set(key, String(body.get(key)).replace(/,/g, ""));
+  });
+  return body;
+}
+
+function WalletModal({ title, onClose, children, className = "" }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  return (
+    <dialog className={`reserve-dialog ${className}`.trim()} ref={dialog} onClose={onClose} onClick={(event) => { if (event.target === dialog.current) onClose(); }}>
+      <div className="reserve-dialog__sheet">
+        <div className="record-card__row">
+          <h2>{title}</h2>
+          <button className="reserve-close" type="button" onClick={onClose} aria-label="بستن"><Icon name="close" /></button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function walletBankHref(role) {
+  return role === "therapist" ? "/therapist/bank/" : "/profile/bank/";
+}
+
+function WalletPage({ role }) {
+  const Shell = role === "therapist" ? TherapistShell : ClientShell;
+  const query = `?role=${role}&currency=IRR`;
+  const wallet = useFetch(`/api/wallet/${query}`);
+  const accounts = useFetch(`/api/wallet/bank-accounts/?role=${role}`);
+  const [modal, setModal] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [hidden, setHidden] = useState(false);
+  const data = wallet.data;
+  const saved = (accounts.data?.accounts || []).filter((row) => row.is_active && row.status !== "REJECTED");
+  const badge = {
+    PENDING: "pending",
+    APPROVED: "approved",
+    PAID: "paid",
+    POSTED: "posted",
+    REJECTED: "rejected",
+    FAILED: "failed",
+    CANCELLED: "cancelled",
+    PROCESSING: "processing",
+  };
+  function closeModal() {
+    setModal("");
+    setError("");
+  }
+  async function deposit(event) {
+    event.preventDefault();
+    const body = stripMoney(new FormData(event.currentTarget));
+    body.set("role", role);
+    body.set("currency", "IRR");
+    try {
+      await api("/api/wallet/deposits/", { method: "POST", body });
+      setMessage("درخواست واریز ثبت شد.");
+      setError("");
+      setModal("");
+      wallet.reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  async function withdraw(event) {
+    event.preventDefault();
+    const body = stripMoney(new FormData(event.currentTarget));
+    body.set("role", role);
+    body.set("currency", "IRR");
+    try {
+      await api("/api/wallet/withdrawals/", { method: "POST", body });
+      setMessage("درخواست برداشت ثبت شد.");
+      setError("");
+      setModal("");
+      wallet.reload();
+      accounts.reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  return (
+    <Shell section="wallet">
+      <header className="section-heading"><div><p className="eyebrow">موجودی واقعی</p><h1>کیف پول</h1></div></header>
+      <Alert>{wallet.error}</Alert>
+      {message ? <p className="stat-note">{message}</p> : null}
+      {wallet.loading && !data ? <WalletSkeleton /> : null}
+      {data ? (
+        <>
+          <section className="wallet-hero">
+            <div className="wallet-hero__top">
+              <button className="wallet-eye" type="button" aria-pressed={hidden} aria-label={hidden ? "نمایش مبالغ" : "پنهان کردن مبالغ"} onClick={() => setHidden((value) => !value)}>
+                <Icon name={hidden ? "visibility_off" : "visibility"} />
+                موجودی
+              </button>
+              <button className="wallet-details" type="button" onClick={() => setModal("details")}>
+                جزئیات
+                <Icon name="chevron_left" />
+              </button>
+            </div>
+            <p className="wallet-hero__figure">
+              <BalanceMark amount={data.wallet.posted} currency={data.wallet.currency} hidden={hidden} large />
+            </p>
+            <div className="wallet-hero__actions">
+              <button className="wallet-add" type="button" onClick={() => { setError(""); setModal("deposit"); }}>
+                <Icon name="add" />
+                افزایش موجودی
+              </button>
+              <button className="wallet-minus" type="button" aria-label="برداشت" onClick={() => { setError(""); setModal("withdraw"); }}>−</button>
+            </div>
+          </section>
+          {(data.balances || []).length > 1 ? (
+            <div className="wallet-currencies">
+              {data.balances.map((row) => <span key={row.currency}>{walletMoney(row.available, row.currency, "", hidden)}</span>)}
+            </div>
+          ) : null}
+          <h2>تراکنش‌ها</h2>
+          {data.transactions?.length ? (
+            <div className="affiliate-table-wrap">
+              <table className="affiliate-table">
+                <thead><tr><th>تاریخ</th><th>نوع</th><th>مبلغ</th><th>وضعیت</th><th>شماره</th></tr></thead>
+                <tbody>
+                  {data.transactions.map((row) => (
+                    <tr key={row.id}>
+                      <td title={row.date_gregorian}>{row.date}</td>
+                      <td>{row.type_label}</td>
+                      <td className="money-cell">{walletMoney(row.amount, row.currency, row.effect, hidden)}</td>
+                      <td><Badge status={badge[row.status] || "pending"}>{row.status_label}</Badge></td>
+                      <td className="ltr">{row.reference}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="empty-state">هنوز تراکنشی در این کیف ثبت نشده است.</p>}
+          {role === "therapist" ? <SessionPayments hidden={hidden} /> : null}
+        </>
+      ) : null}
+      {modal === "details" ? (
+        <WalletModal title="جزئیات کیف پول" onClose={closeModal}>
+          <dl className="wallet-breakdown">
+            <div><dt>موجودی</dt><dd><BalanceMark amount={data?.wallet?.posted} currency={data?.wallet?.currency} hidden={hidden} /></dd></div>
+            <div><dt>قابل برداشت</dt><dd><BalanceMark amount={data?.wallet?.available} currency={data?.wallet?.currency} hidden={hidden} /></dd></div>
+            <div><dt>در حال بررسی</dt><dd><BalanceMark amount={data?.wallet?.pending || "0"} currency={data?.wallet?.currency} hidden={hidden} quiet /></dd></div>
+            <div><dt>غیرقابل برداشت</dt><dd><BalanceMark amount={data?.wallet?.reserved} currency={data?.wallet?.currency} hidden={hidden} quiet /></dd></div>
+          </dl>
+          <p className="wallet-note"><Icon name="info" /> مبلغ غیرقابل برداشت در کیف شماست و تا پایان درخواست برداشت نمی‌توانید آن را دوباره بردارید.</p>
+        </WalletModal>
+      ) : null}
+      {modal === "deposit" ? (
+        <WalletModal title="واریز" onClose={closeModal}>
+          <form className="stack" onSubmit={deposit}>
+            {data?.bank_details ? <p>واریز به {data.bank_details.bank_name} · <span className="ltr">{data.bank_details.iban}</span></p> : null}
+            <label>مبلغ (تومان)<MoneyInput name="amount" required /></label>
+            <label>رسید پرداخت<input name="receipt" type="file" accept="image/*,.pdf" required /></label>
+            <Alert>{error}</Alert>
+            <button className="primary-button" type="submit">ثبت درخواست واریز</button>
+          </form>
+        </WalletModal>
+      ) : null}
+      {modal === "withdraw" ? (
+        <WalletModal title="برداشت" onClose={closeModal}>
+          {saved.length ? (
+            <form className="stack" onSubmit={withdraw}>
+              <WithdrawAmount available={data?.wallet?.available} />
+              <label>حساب مقصد
+                <select name="bank_account" required defaultValue={saved.find((row) => row.is_default)?.id || saved[0].id}>
+                  {saved.map((row) => <option key={row.id} value={row.id}>{row.bank_name} · {row.iban}</option>)}
+                </select>
+              </label>
+              <Alert>{error}</Alert>
+              <button className="primary-button" type="submit">ثبت درخواست برداشت</button>
+            </form>
+          ) : (
+            <p>برای برداشت، اول یک <a href={walletBankHref(role)}>حساب بانکی</a> ذخیره کنید.</p>
+          )}
+        </WalletModal>
+      ) : null}
+    </Shell>
+  );
+}
+
+function BalanceMark({ amount, currency = "IRR", hidden = false, large = false, quiet = false }) {
+  const number = Number(amount);
+  const digits = Number.isFinite(number) ? commaNumber(number, currency === "IRR" ? 0 : 2) : "—";
+  const unit = currency === "USD" ? "دلار" : currency === "EUR" ? "یورو" : "تومان";
+  const calm = quiet || number === 0;
+  return (
+    <span className={calm ? "balance-mark is-quiet" : "balance-mark"}>
+      <span className={large ? "balance-mark__amount is-large" : "balance-mark__amount"}>{hidden ? "••••" : digits}</span>
+      <span className="balance-mark__unit">{unit}</span>
+    </span>
+  );
+}
+
+function WithdrawAmount({ available }) {
+  const [amount, setAmount] = useState("");
+  const remaining = displayMoney(available);
+  const canFill = Number(String(available ?? "").replace(/,/g, "")) > 0;
+  return (
+    <>
+      <label htmlFor="withdraw-amount">مبلغ (تومان)</label>
+      <div className="amount-row">
+        <MoneyInput id="withdraw-amount" name="amount" required value={amount} onValue={setAmount} />
+        <button className="secondary-button" type="button" disabled={!canFill} onClick={() => setAmount(remaining)}>همه مانده</button>
+      </div>
+    </>
+  );
+}
+
+function BankAccounts({ role }) {
+  const accounts = useFetch(`/api/wallet/bank-accounts/?role=${role}`);
+  const [modal, setModal] = useState("");
+  const [pending, setPending] = useState(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  function closeModal() {
+    setModal("");
+    setPending(null);
+    setError("");
+  }
+  async function saveAccount(event) {
+    event.preventDefault();
+    const body = new FormData(event.currentTarget);
+    body.set("role", role);
+    try {
+      await api("/api/wallet/bank-accounts/", { method: "POST", body });
+      setMessage("حساب بانکی ذخیره شد.");
+      setError("");
+      setModal("");
+      accounts.reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  async function removeAccount() {
+    const body = new FormData();
+    body.set("role", role);
+    body.set("action", "delete");
+    body.set("id", String(pending.id));
+    try {
+      await api("/api/wallet/bank-accounts/", { method: "POST", body });
+      setMessage("حساب بانکی حذف شد.");
+      closeModal();
+      accounts.reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  const rows = accounts.data?.accounts || [];
+  const banks = accounts.data?.banks || [];
+  return (
+    <>
+      <div className="record-card__row">
+        <h2>حساب‌های بانکی</h2>
+        <button className="wallet-accounts__add" type="button" aria-label="افزودن حساب بانکی" onClick={() => { setError(""); setModal("add"); }}>
+          <Icon name="add" />
+        </button>
+      </div>
+      <Alert>{accounts.error}</Alert>
+      {message ? <p className="stat-note">{message}</p> : null}
+      {accounts.loading ? <p className="muted">در حال خواندن حساب‌ها…</p> : null}
+      {rows.length ? (
+        <ul className="wallet-accounts">
+          {rows.map((row) => (
+            <li key={row.id}>
+              <div className="record-card__row">
+                <strong>{row.bank_name}</strong>
+                <span className="wallet-accounts__tools">
+                  <Badge status={row.status === "VERIFIED" ? "approved" : row.status === "REJECTED" ? "rejected" : "pending"}>{row.status_label}</Badge>
+                  <button className="wallet-accounts__remove" type="button" aria-label="حذف حساب" onClick={() => { setError(""); setPending(row); setModal("delete"); }}>
+                    <Icon name="delete" />
+                  </button>
+                </span>
+              </div>
+              <span>صاحب حساب: {row.holder}</span>
+              <span className="ltr">شماره حساب: {row.account_number}</span>
+              <span className="ltr">شماره کارت: {row.card_number}</span>
+              <span className="ltr">شبا: {row.iban}</span>
+            </li>
+          ))}
+        </ul>
+      ) : accounts.loading ? null : <p className="empty-state">هنوز حسابی ذخیره نشده است.</p>}
+      {modal === "add" ? (
+        <WalletModal title="حساب تازه" onClose={closeModal}>
+          <form className="stack" onSubmit={saveAccount}>
+            <label>بانک
+              <select name="bank" required defaultValue="">
+                <option value="" disabled>یک بانک را انتخاب کنید</option>
+                {banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}
+              </select>
+            </label>
+            <label>صاحب حساب<input name="account_holder_name" required /></label>
+            <label>شماره حساب<input className="ltr" name="account_number" inputMode="numeric" required /></label>
+            <label>شماره کارت<input className="ltr" name="card_number" inputMode="numeric" maxLength="16" required /></label>
+            <label>شبا<input className="ltr" name="iban" required /></label>
+            <Alert>{error}</Alert>
+            <button className="primary-button" type="submit">ذخیره حساب</button>
+          </form>
+        </WalletModal>
+      ) : null}
+      {modal === "delete" ? (
+        <WalletModal title="حذف حساب" onClose={closeModal}>
+          <p>این حساب دیگر در فهرست نشان داده نمی‌شود.</p>
+          <Alert>{error}</Alert>
+          <button className="danger-button" type="button" onClick={removeAccount}>حذف حساب</button>
+        </WalletModal>
+      ) : null}
+    </>
+  );
+}
+
+function AccountTabs({ infoHref, bankHref, tab }) {
+  return (
+    <nav className="account-tabs" aria-label="بخش‌های حساب کاربری">
+      <a className={tab === "bank" ? "" : "is-active"} href={infoHref} aria-current={tab === "bank" ? undefined : "page"}>اطلاعات</a>
+      <a className={tab === "bank" ? "is-active" : ""} href={bankHref} aria-current={tab === "bank" ? "page" : undefined}>حساب بانکی</a>
+    </nav>
+  );
+}
+
 function ClientShell({ section, children }) {
   const { loading, data } = useMe();
   const me = data || {};
@@ -301,7 +712,8 @@ function ClientShell({ section, children }) {
     ["account", "/profile/account/", "manage_accounts", "حساب کاربری", "حساب"],
     ["overview", "/profile/", "dashboard", "نمای کلی", "خانه"],
     ["sessions", "/profile/sessions/", "event", "جلسه‌های من", "جلسه‌ها"],
-    ["payments", "/profile/payments/", "receipt_long", "پرداخت‌ها", "پرداخت"],
+    ["wallet", "/profile/wallet/", "account_balance_wallet", "کیف پول", "کیف"],
+    ["affiliate", "/profile/affiliate/", "handshake", "همکاری در معرفی", "همکاری"],
     ["notifications", "/profile/notifications/", "notifications", "اعلانات", "اعلان"],
   ];
   return (
@@ -349,7 +761,8 @@ function TherapistShell({ section, children }) {
     ["caseload", "/therapist/caseload/", "psychology", "حال مراجعان"],
     ["tasks", "/therapist/tasks/", "task_alt", "کارها"],
     ["notifications", "/therapist/notifications/", "notifications", "اعلانات"],
-    ["income", "/therapist/income/", "payments", "درآمد"],
+    ["wallet", "/therapist/wallet/", "account_balance_wallet", "کیف پول"],
+    ["affiliate", "/therapist/affiliate/", "handshake", "همکاری"],
     ["hours", "/therapist/hours/", "schedule", "ساعت‌ها"],
   ];
   const mobile = items.filter(([key]) => ["today", "sessions", "students", "tasks"].includes(key));
@@ -372,7 +785,8 @@ function TherapistShell({ section, children }) {
           <a href="/therapist/profile/">حساب کاربری</a>
           <a href="/therapist/notifications/">اعلانات</a>
           <a href="/therapist/caseload/">حال مراجعان</a>
-          <a href="/therapist/income/">درآمد</a>
+          <a href="/therapist/wallet/">کیف پول</a>
+          <a href="/therapist/affiliate/">همکاری</a>
           <a href="/therapist/hours/">ساعت‌ها</a>
           <Logout compact />
         </nav>
@@ -439,7 +853,7 @@ function Home() {
           <div>
             <p className="eyebrow">آشنایی</p>
             <h2>هم‌زبان چیست؟</h2>
-            <p className="muted">هم‌زبان یک وب‌سایت برای مراجع و درمانگر است. مسیر اول تراپی است. مراجع درمانگر تأییدشده را می‌بیند و با رسید آفلاین وقت می‌گیرد.</p>
+            <p className="muted">هم‌زبان یک وب‌سایت برای مراجع و درمانگر است. مسیر اول تراپی است. مراجع درمانگر تأییدشده را می‌بیند و مبلغ جلسه را با کیف پول می‌پردازد.</p>
           </div>
           <ul className="about-points">
             <li><strong>پیدا کردن درمانگر</strong><span>نام، تخصص یا رویکرد را جستجو کنید.</span></li>
@@ -523,7 +937,7 @@ function TherapistList() {
                 {item.photo ? <img className="avatar" src={item.photo} alt="" /> : <span className="avatar" aria-hidden="true">{item.name.slice(0, 1)}</span>}
                 <div>
                   <h2>{item.name}</h2>
-                  <p>{item.approach} · {item.price}</p>
+                  <p>{item.approach} · <MoneyFigure>{item.price}</MoneyFigure></p>
                   <p>{item.specialties.join("، ")}</p>
                   {item.education?.length ? <p>{item.education.join("، ")}</p> : null}
                 </div>
@@ -553,6 +967,36 @@ function weeklySummary(slot, count) {
   return `${slot.name} ها ساعت ${faCount(slot.time)} (${faCount(count)} جلسه).`;
 }
 
+function Checkout({ pay, busy, chargeMessage, onPay, onCharge, onGateway }) {
+  const due = Number(pay.amount);
+  const balance = Number(pay.wallet_available);
+  const short = !Number.isFinite(balance) || balance < due;
+  return (
+    <div className="stack">
+      <p>مبلغ جلسه: {walletMoney(pay.amount, pay.currency)}</p>
+      <p>موجودی کیف پول: {walletMoney(pay.wallet_available, pay.currency)}</p>
+      {pay.wallet_error ? <p className="form-error">{pay.wallet_error}</p> : null}
+      <button className="secondary-button" type="button" disabled={!pay.ipg_available || busy} onClick={onGateway}>درگاه پرداخت</button>
+      {pay.ipg_available ? null : <p className="muted">درگاه پرداخت هنوز فعال نیست.</p>}
+      {short ? (
+        <form className="stack" onSubmit={onCharge}>
+          <p>موجودی کافی نیست. اول کیف پول را شارژ کنید، بعد از تأیید با کیف پول پرداخت کنید.</p>
+          <label>مبلغ شارژ (تومان)<MoneyInput name="amount" required /></label>
+          <label>رسید پرداخت<input name="receipt" type="file" accept="image/*,.pdf" required /></label>
+          {chargeMessage ? <p className="stat-note">{chargeMessage}</p> : null}
+          <button className="primary-button" type="submit" disabled={busy}>{busy ? "در حال ثبت…" : "ثبت شارژ کیف پول"}</button>
+        </form>
+      ) : (
+        <form className="stack" onSubmit={onPay}>
+          <label htmlFor="note">توضیح برای درمانگر</label>
+          <textarea id="note" name="note" rows="3" maxLength={1000} placeholder="موضوع جلسه یا نکته‌ای که درمانگر باید بداند" />
+          <button className="primary-button" type="submit" disabled={busy}>{busy ? "در حال پرداخت…" : "پرداخت با کیف پول"}</button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "slots" }) {
   const dialog = useRef(null);
   const appliedSlot = useRef("");
@@ -567,6 +1011,7 @@ function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "
   const [plan, setPlan] = useState(null);
   const [pay, setPay] = useState(null);
   const [payError, setPayError] = useState("");
+  const [chargeMessage, setChargeMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const node = dialog.current;
@@ -585,6 +1030,7 @@ function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "
     setPlan(null);
     setPay(null);
     setPayError("");
+    setChargeMessage("");
     setBusy(false);
   }, [open]);
   useEffect(() => {
@@ -672,19 +1118,23 @@ function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "
       return;
     }
     if (mode === "weekly" && plan) {
-      setPay({ amount: plan.amount, notice: plan.notice });
-    } else {
-      setPay({ amount: (Number(data?.session_price) * picks.length).toFixed(2), notice: data?.notice });
+      setPay({ amount: plan.amount, wallet_available: plan.wallet_available, currency: plan.currency || data?.currency || "IRR", notice: plan.notice, ipg_available: Boolean(plan.ipg_available) });
+    } else if (picks.length !== 1) {
+      const currency = data?.currency || "IRR";
+      setPay(null);
+      api(`/api/wallet/?role=client&currency=${currency}`)
+        .then((row) => setPay({ amount: (Number(data?.session_price) * picks.length).toFixed(2), wallet_available: row.wallet.available, currency, notice: data?.notice, ipg_available: Boolean(row.ipg_available) }))
+        .catch((error) => setPayError(error.message));
     }
     setPayError("");
+    setChargeMessage("");
     setStep("pay");
   }
-  async function submit(event) {
-    event.preventDefault();
+  async function sendPayment(method, body) {
     setBusy(true);
     setPayError("");
     try {
-      const body = new FormData(event.currentTarget);
+      body.set("payment_method", method);
       let result;
       if (mode === "weekly") {
         body.append("weeks", String(weekCount));
@@ -703,6 +1153,14 @@ function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "
     } finally {
       setBusy(false);
     }
+  }
+  function submit(event) {
+    event.preventDefault();
+    return sendPayment("wallet", new FormData(event.currentTarget));
+  }
+  function payByGateway() {
+    if (!pay?.ipg_available) return;
+    return sendPayment("IPG", new FormData());
   }
   const titles = {
     slots: { time: "انتخاب زمان", pay: "پرداخت", success: "رزرو ثبت شد" },
@@ -803,26 +1261,31 @@ function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "
             {data?.can_book && !pay && !payError ? <FormSkeleton rows={4} /> : null}
             <Alert>{payError}</Alert>
             {data?.can_book && pay ? (
-              <form className="stack-form" onSubmit={submit}>
-                <label htmlFor="amount">مبلغ پرداخت‌شده</label>
-                <input id="amount" name="amount" defaultValue={pay.amount} inputMode="decimal" required />
-                <label htmlFor="reference">شماره پیگیری</label>
-                <input id="reference" name="reference" required />
-                <label htmlFor="note">توضیح برای درمانگر</label>
-                <textarea id="note" name="note" rows="3" maxLength={1000} placeholder="موضوع جلسه یا نکته‌ای که درمانگر باید بداند" />
-                <label htmlFor="attachment">تصویر رسید</label>
-                <input id="attachment" name="attachment" type="file" />
-                <button className="primary-button" type="submit" disabled={busy}>{busy ? "در حال ثبت…" : "ثبت رسید"}</button>
-              </form>
+              <Checkout pay={pay} busy={busy} chargeMessage={chargeMessage} onPay={submit} onGateway={payByGateway} onCharge={async (event) => {
+                event.preventDefault();
+                const body = stripMoney(new FormData(event.currentTarget));
+                body.set("role", "client");
+                body.set("currency", pay.currency || "IRR");
+                setBusy(true);
+                setPayError("");
+                try {
+                  await api("/api/wallet/deposits/", { method: "POST", body });
+                  setChargeMessage("درخواست شارژ ثبت شد. بعد از تأیید موجودی، همین‌جا با کیف پول پرداخت کنید.");
+                } catch (error) {
+                  setPayError(error.message);
+                } finally {
+                  setBusy(false);
+                }
+              }} />
             ) : null}
           </>
         ) : null}
         {step === "success" && chosen.length ? (
           <div className="reserve-success">
             <Icon name="check_circle" />
-            <p>{pay?.message || "رسید ثبت شد و درمانگر آن را می‌بیند."}</p>
+            <p>{pay?.message || "مبلغ به کیف هم‌زبان پرداخت شد و جلسه رزرو شد."}</p>
             <p className="muted">{summary}</p>
-            <a className="primary-button" href="/profile/payments/">دیدن پرداخت‌ها</a>
+            <a className="primary-button" href="/profile/wallet/">دیدن کیف پول</a>
           </div>
         ) : null}
       </div>
@@ -910,7 +1373,7 @@ function TherapistDetail({ slug }) {
               <dl>
                 <div><dt>شماره تماس</dt><dd>{item.phone || "ثبت نشده"}</dd></div>
                 <div><dt>مدت جلسه</dt><dd>{data.duration}</dd></div>
-                <div><dt>قیمت جلسه</dt><dd>{item.price}</dd></div>
+                <div><dt>قیمت جلسه</dt><dd><MoneyFigure>{item.price}</MoneyFigure></dd></div>
               </dl>
               <button className="primary-button" type="button" onClick={() => openReserve("slots")} disabled={!hasTimes}>رزرو</button>
               <button className="secondary-button" type="button" onClick={() => openReserve("weekly")} disabled={!hasTimes}>رزرو هفتگی</button>
@@ -981,9 +1444,13 @@ function Login() {
 }
 
 function Register() {
+  const params = new URLSearchParams(window.location.search);
+  const [referralCode, setReferralCode] = useState(params.get("ref") || "");
+  const next = params.get("next") || "";
   async function submit(event) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget).entries());
+    if (next) form.next = next;
     try {
       const result = await api("/api/register/", { method: "POST", body: form });
       toast("حساب ساخته شد.", "ok", true);
@@ -1010,9 +1477,12 @@ function Register() {
         <p className="field-help">حداقل ۸ نویسه، و شبیه نام یا ایمیل نباشد.</p>
         <label htmlFor="password2">تکرار گذرواژه</label>
         <input id="password2" name="password2" type="password" required />
+        <label htmlFor="referral_code">کد معرف</label>
+        <input id="referral_code" name="referral_code" className="ltr" dir="ltr" inputMode="numeric" autoComplete="off" spellCheck="false" value={referralCode} onChange={(event) => setReferralCode(event.target.value)} />
+        <p className="field-help">اختیاری. اگر کد معرفی را کپی کرده‌اید، اینجا بچسبانید.</p>
         <button className="primary-button" type="submit">ساخت حساب</button>
       </form>
-      <p className="auth-switch">حساب دارید؟ <a href="/accounts/login/">ورود</a></p>
+      <p className="auth-switch">حساب دارید؟ <a href={next ? `/accounts/login/?next=${encodeURIComponent(next)}` : "/accounts/login/"}>ورود</a></p>
     </section>
   );
 }
@@ -1118,7 +1588,7 @@ function TherapistRegister() {
   async function submit(event) {
     event.preventDefault();
     try {
-      const result = await api("/api/therapist-register/", { method: "POST", body: new FormData(event.currentTarget) });
+      const result = await api("/api/therapist-register/", { method: "POST", body: stripMoney(new FormData(event.currentTarget)) });
       toast("درخواست ثبت شد.", "ok", true);
       window.location.assign(result.next);
     } catch (err) {
@@ -1157,7 +1627,7 @@ function TherapistRegister() {
         <label htmlFor="introduction">معرفی</label>
         <textarea id="introduction" name="introduction" rows="4" required />
         <label htmlFor="session_price">قیمت جلسه</label>
-        <input id="session_price" name="session_price" inputMode="decimal" required />
+        <MoneyInput id="session_price" name="session_price" required />
         <ChoiceFields options={data?.options} />
         <button className="primary-button" type="submit">ثبت درخواست</button>
       </form>
@@ -1166,12 +1636,265 @@ function TherapistRegister() {
   );
 }
 
+function seededShare() {
+  const node = document.getElementById("affiliate-share");
+  if (!node) return null;
+  try {
+    const parsed = JSON.parse(node.textContent);
+    return parsed?.referral_code && parsed?.referral_url ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function AffiliateShareBox({ data, loading, error, titleTag: Title = "h1", pinned = false, heading = true }) {
+  const [notice, setNotice] = useState("");
+
+  async function copy(value, message) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice(message);
+    } catch (err) {
+      setNotice("متن را دستی انتخاب کنید.");
+    }
+  }
+
+  const code = data?.referral_code || "";
+  const url = data?.referral_url || "";
+  return (
+    <section className={heading ? (pinned ? "affiliate-link affiliate-share" : "affiliate-link") : "share-sheet"} aria-labelledby={heading ? "affiliate-share-title" : undefined}>
+      {heading ? <Title id="affiliate-share-title">لینک اختصاصی معرفی شما</Title> : null}
+      <Alert>{error}</Alert>
+      {notice ? <p className="stat-note" role="status">{notice}</p> : null}
+      {loading && !data ? <p className="muted">در حال خواندن لینک معرفی…</p> : null}
+      <div className="share-field">
+        <label htmlFor="affiliate-code">کد معرفی</label>
+        <div className="share-line">
+          <button className="primary-button" type="button" disabled={!code} onClick={() => copy(code, "کد کپی شد.")}>کپی کد</button>
+          <input id="affiliate-code" className="ltr" readOnly value={code} aria-label="کد معرفی" />
+        </div>
+      </div>
+      <div className="share-field">
+        <label htmlFor="affiliate-url">آدرس معرفی</label>
+        <div className="share-line">
+          <button className="secondary-button" type="button" disabled={!url} onClick={() => copy(url, "آدرس کپی شد.")}>کپی آدرس</button>
+          <textarea id="affiliate-url" className="ltr" readOnly rows={2} value={url} aria-label="آدرس معرفی" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function sharePair(data) {
+  return {
+    code: data?.referral_code || data?.code || "",
+    url: data?.referral_url || data?.link || "",
+  };
+}
+
+function ShareChoices({ code, url }) {
+  const [notice, setNotice] = useState("");
+  async function copy(value, message) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice(message);
+    } catch (error) {
+      setNotice("متن را دستی انتخاب کنید.");
+    }
+  }
+  async function share(data) {
+    if (!navigator.share) {
+      setNotice("این مرورگر اشتراک ندارد.");
+      return;
+    }
+    try {
+      await navigator.share(data);
+      setNotice("");
+    } catch (error) {
+      if (error?.name !== "AbortError") setNotice("اشتراک انجام نشد.");
+    }
+  }
+  return (
+    <div className="share-choices">
+      <div className="share-choice">
+        <span>کد معرفی</span>
+        <div className="share-choice__row">
+          <strong className="ltr" dir="ltr">{code || "…"}</strong>
+          <div className="share-choice__actions">
+            <button className="share-choice__icon" type="button" aria-label="کپی کد" disabled={!code} onClick={() => copy(code, "کد کپی شد.")}><Icon name="content_copy" /></button>
+            <button className="share-choice__icon" type="button" aria-label="اشتراک کد" disabled={!code} onClick={() => share({ title: "کد معرفی", text: code })}><Icon name="share" /></button>
+          </div>
+        </div>
+      </div>
+      <div className="share-choice">
+        <span>آدرس معرفی</span>
+        <div className="share-choice__row">
+          <strong className="ltr share-choice__url" dir="ltr">{url || "…"}</strong>
+          <div className="share-choice__actions">
+            <button className="share-choice__icon" type="button" aria-label="کپی آدرس" disabled={!url} onClick={() => copy(url, "آدرس کپی شد.")}><Icon name="content_copy" /></button>
+            <button className="share-choice__icon" type="button" aria-label="اشتراک آدرس" disabled={!url} onClick={() => share({ title: "آدرس معرفی", url })}><Icon name="share" /></button>
+          </div>
+        </div>
+      </div>
+      {notice ? <p className="stat-note" role="status">{notice}</p> : null}
+    </div>
+  );
+}
+
+function ShareModal({ initial, onClose }) {
+  const [share, setShare] = useState(initial);
+  useEffect(() => {
+    if (sharePair(initial).code && sharePair(initial).url) return undefined;
+    let live = true;
+    api("/api/affiliate/?period=all&page=1")
+      .then((body) => { if (live) setShare(body); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [initial]);
+  const { code, url } = sharePair(share || initial);
+  return (
+    <WalletModal title="اشتراک لینک معرفی" className="share-dialog" onClose={onClose}>
+      <ShareChoices code={code} url={url} />
+    </WalletModal>
+  );
+}
+
+function ClientAffiliate() {
+  const path = usePath();
+  const [seeded] = useState(seededShare);
+  const [shareOpen, setShareOpen] = useState(false);
+  const { data: me } = useMe();
+  const route = path.split("?")[0];
+  const base = route.startsWith("/therapist/") ? "/therapist/affiliate/" : "/profile/affiliate/";
+  const Shell = me?.is_therapist ? TherapistShell : ClientShell;
+  const params = new URLSearchParams(window.location.search);
+  const period = ["month", "last"].includes(params.get("period")) ? params.get("period") : "all";
+  const status = ["registered", "idle", "sessions", "earning"].includes(params.get("status")) ? params.get("status") : "";
+  const page = params.get("page") || "1";
+  const query = new URLSearchParams({ period, page });
+  if (status) query.set("status", status);
+  const report = useFetch(`/api/affiliate/?${query}`);
+  const data = report.data;
+  const share = data?.referral_code ? data : seeded;
+
+  function filterHref(next) {
+    const upcoming = new URLSearchParams();
+    const chosenPeriod = next.period ?? period;
+    const chosenStatus = next.status ?? status;
+    if (chosenPeriod !== "all") upcoming.set("period", chosenPeriod);
+    if (chosenStatus) upcoming.set("status", chosenStatus);
+    if (next.page) upcoming.set("page", String(next.page));
+    const text = upcoming.toString();
+    return `${base}${text ? `?${text}` : ""}`;
+  }
+
+  const earnings = data?.earnings || [];
+  const referrals = data?.referrals;
+  const badge = { earning: "approved", sessions: "confirmed", idle: "pending", registered: "completed" };
+
+  return (
+    <Shell section="affiliate">
+      <div className="record-card__row">
+        <div>
+          <p className="eyebrow">همکاری</p>
+          <h1>همکاری در معرفی</h1>
+        </div>
+        <button className="primary-button" type="button" onClick={() => setShareOpen(true)}>
+          <Icon name="share" /> اشتراک
+        </button>
+      </div>
+      {shareOpen ? <ShareModal initial={share || seeded} onClose={() => setShareOpen(false)} /> : null}
+      <section aria-labelledby="affiliate-report-title">
+        <h2 id="affiliate-report-title">گزارش</h2>
+        {report.loading && !data ? <p className="muted">در حال خواندن گزارش…</p> : null}
+      {data ? (
+        <>
+          <div className="affiliate-filters" role="group" aria-label="بازه گزارش">
+            {[["all", "همه"], ["month", "این ماه"], ["last", "ماه قبل"]].map(([key, label]) => (
+              <a key={key} href={filterHref({ period: key })} aria-current={period === key ? "true" : undefined}>{label}</a>
+            ))}
+            <label>
+              وضعیت
+              <select value={status} onChange={(event) => go(filterHref({ status: event.target.value }))}>
+                <option value="">همه</option>
+                <option value="registered">ثبت‌نام‌شده</option>
+                <option value="idle">بدون جلسه</option>
+                <option value="sessions">دارای جلسات</option>
+                <option value="earning">دارای درآمد</option>
+              </select>
+            </label>
+          </div>
+          <div className="affiliate-kpis">
+            <article><span>تعداد افراد معرفی‌شده</span><strong>{new Intl.NumberFormat("fa-IR").format(data.total_referrals)}</strong></article>
+            <article><span>تعداد جلسات برگزارشده</span><strong>{new Intl.NumberFormat("fa-IR").format(data.completed_sessions)}</strong></article>
+            <article><span>تعداد جلسات تأییدشده</span><strong>{new Intl.NumberFormat("fa-IR").format(data.confirmed_sessions)}</strong></article>
+            <article>
+              <span>کل درآمد همکاری</span>
+              {earnings.length ? earnings.map((row) => (
+                <strong key={row.currency}><MoneyFigure unit={row.display_unit} amount={commaNumber(row.display_earned)} /></strong>
+              )) : <strong>۰</strong>}
+            </article>
+          </div>
+          <h2>گزارش معرفی‌ها</h2>
+          {referrals?.count ? (
+            <div className="affiliate-table-wrap">
+              <table className="affiliate-table">
+                <thead>
+                  <tr>
+                    <th>شناسه</th>
+                    <th>تاریخ ثبت</th>
+                    <th>جلسه‌های برگزارشده</th>
+                    <th>جلسه‌های مشمول</th>
+                    <th>درآمد</th>
+                    <th>وضعیت</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {referrals.results.map((row) => (
+                    <tr key={row.id}>
+                      <td>{new Intl.NumberFormat("fa-IR").format(row.id)}</td>
+                      <td>{new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(row.registered_at))}</td>
+                      <td>{new Intl.NumberFormat("fa-IR").format(row.completed_sessions)}</td>
+                      <td>{new Intl.NumberFormat("fa-IR").format(row.eligible_sessions)}</td>
+                      <td className="money-cell">{row.earnings.length ? row.earnings.map((item) => <MoneyFigure key={item.display_unit} unit={item.display_unit} amount={commaNumber(item.display_amount)} />) : "—"}</td>
+                      <td><Badge status={badge[row.status]}>{row.status_label}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty-state">هنوز کسی را معرفی نکرده‌اید. لینک اختصاصی خود را با دوستانتان به اشتراک بگذارید.</p>
+          )}
+          {referrals?.pages > 1 ? (
+            <div className="hero__actions">
+              {referrals.page > 1 ? <a className="secondary-button" href={filterHref({ page: referrals.page - 1 })}>صفحه قبل</a> : null}
+              {referrals.page < referrals.pages ? <a className="secondary-button" href={filterHref({ page: referrals.page + 1 })}>صفحه بعد</a> : null}
+            </div>
+          ) : null}
+          <h2>خلاصه درآمد</h2>
+          {earnings.length ? earnings.map((row) => (
+            <div className="affiliate-link" key={row.currency}>
+              <p>کسب‌شده: <MoneyFigure unit={row.display_unit} amount={commaNumber(row.display_earned)} /></p>
+              <p>قابل پرداخت: <MoneyFigure unit={row.display_unit} amount={commaNumber(row.display_available)} /></p>
+              <p>پرداخت‌شده: <MoneyFigure unit={row.display_unit} amount={commaNumber(row.display_paid)} /></p>
+              <p>در انتظار: <MoneyFigure unit={row.display_unit} amount={commaNumber(row.display_pending)} /></p>
+              <p>برگشت‌خورده: <MoneyFigure unit={row.display_unit} amount={commaNumber(row.display_reversed)} /></p>
+            </div>
+          )) : <p className="muted">هنوز درآمدی ثبت نشده است.</p>}
+        </>
+      ) : null}
+      </section>
+    </Shell>
+  );
+}
+
 function ClientOverview() {
   const { data: me } = useMe();
   const { loading, error, data, reload } = useFetch("/api/client/home/");
   const cards = [
     ["جلسه‌های من", "/profile/sessions/", "event"],
-    ["پرداخت‌های من", "/profile/payments/", "receipt_long"],
+    ["کیف پول", "/profile/wallet/", "account_balance_wallet"],
     ["اعلانات", "/profile/notifications/", "notifications"],
     ["پیدا کردن درمانگر", "/therapists/", "search"],
   ];
@@ -1254,7 +1977,7 @@ function ClientOverview() {
   );
 }
 
-function ClientAccount() {
+function ClientAccount({ tab = "info" }) {
   const { loading, error, data, reload } = useFetch("/api/client/account/");
   async function submit(event) {
     event.preventDefault();
@@ -1271,9 +1994,11 @@ function ClientAccount() {
     <ClientShell section="account">
       <p className="eyebrow">حساب</p>
       <h1>حساب کاربری</h1>
-      {loading && !data ? <FormSkeleton rows={3} /> : null}
-      <Alert>{error}</Alert>
-      {data ? (
+      <AccountTabs infoHref="/profile/account/" bankHref="/profile/bank/" tab={tab} />
+      {tab === "bank" ? <BankAccounts role="client" /> : null}
+      {tab === "info" && loading && !data ? <FormSkeleton rows={3} /> : null}
+      {tab === "info" ? <Alert>{error}</Alert> : null}
+      {tab === "bank" || !data ? null : (
         <form className="stack-form" onSubmit={submit}>
           <label htmlFor="account-name">نام</label>
           <input id="account-name" name="first_name" defaultValue={data.first_name} required />
@@ -1286,7 +2011,7 @@ function ClientAccount() {
           <p className="field-help">نام کاربری تلگرام، بدون @. اعلان‌ها در خود برنامه می‌آیند.</p>
           <button className="primary-button" type="submit">ذخیره</button>
         </form>
-      ) : null}
+      )}
     </ClientShell>
   );
 }
@@ -1294,7 +2019,19 @@ function ClientAccount() {
 function ClientSessions() {
   const path = usePath();
   const params = new URLSearchParams(path.split("?")[1] || "");
-  const { loading, error, data } = useFetch(`/api/client/sessions/?year=${params.get("year") || ""}&month=${params.get("month") || ""}`);
+  const year = params.get("year") || "";
+  const month = params.get("month") || "";
+  const openList = params.get("view") === "list" || (params.get("view") !== "calendar" && window.location.hash.startsWith("#booking-"));
+  const view = openList ? "list" : "calendar";
+  const { loading, error, data } = useFetch(`/api/client/sessions/?year=${year}&month=${month}`);
+  function pageHref(nextView, nextYear = year, nextMonth = month) {
+    const upcoming = new URLSearchParams();
+    if (nextView === "list") upcoming.set("view", "list");
+    if (nextYear) upcoming.set("year", String(nextYear));
+    if (nextMonth) upcoming.set("month", String(nextMonth));
+    const text = upcoming.toString();
+    return `/profile/sessions/${text ? `?${text}` : ""}`;
+  }
   async function cancel(id) {
     try {
       const result = await api("/api/client/sessions/", { method: "POST", body: { booking: id } });
@@ -1305,23 +2042,23 @@ function ClientSessions() {
     }
   }
   const calendar = data?.calendar;
+  const bookings = data?.bookings || [];
   return (
     <ClientShell section="sessions">
-      <p className="eyebrow">تقویم</p>
+      <p className="eyebrow">جلسه‌ها</p>
       <h1>جلسه‌های من</h1>
+      <nav className="account-tabs" aria-label="نمای جلسه‌ها">
+        <a className={view === "calendar" ? "is-active" : ""} href={pageHref("calendar")} aria-current={view === "calendar" ? "page" : undefined}>تقویم</a>
+        <a className={view === "list" ? "is-active" : ""} href={pageHref("list")} aria-current={view === "list" ? "page" : undefined}>فهرست</a>
+      </nav>
       <Alert>{error}</Alert>
-      {loading && !data ? (
-        <>
-          <CalendarSkeleton />
-          <ListSkeleton />
-        </>
-      ) : null}
-      {calendar ? (
+      {loading && !data ? (view === "calendar" ? <CalendarSkeleton /> : <ListSkeleton />) : null}
+      {view === "calendar" && calendar ? (
         <div data-session-calendar>
           <div className="calendar-head">
-            <a className="secondary-button" href={`/profile/sessions/?year=${calendar.prev.year}&month=${calendar.prev.month}`}>ماه قبل</a>
+            <a className="secondary-button" href={pageHref("calendar", calendar.prev.year, calendar.prev.month)}>ماه قبل</a>
             <strong>{calendar.title}</strong>
-            <a className="secondary-button" href={`/profile/sessions/?year=${calendar.next.year}&month=${calendar.next.month}`}>ماه بعد</a>
+            <a className="secondary-button" href={pageHref("calendar", calendar.next.year, calendar.next.month)}>ماه بعد</a>
           </div>
           <div className="calendar">
             {calendar.weekdays.map((name) => <span className="calendar__name" key={name}>{name}</span>)}
@@ -1342,63 +2079,58 @@ function ClientSessions() {
           </div>
         </div>
       ) : null}
-      <h2>فهرست</h2>
-      <div className="panel-grid">
-        {(data?.bookings || []).map((item) => (
-          <article className="record-card" id={`booking-${item.id}`} key={item.id}>
-            <div className="record-card__row">
-              <strong>{item.therapist}</strong>
-              <Badge status={item.status}>{item.status_label}</Badge>
-            </div>
-            <p>{item.date}، ساعت {item.time}</p>
-            {item.meet_url || item.calendar_url ? (
-              <div className="session-actions">
-                {item.meet_url ? <a className="primary-button" href={item.meet_url} target="_blank" rel="noopener">ورود به جلسه</a> : null}
-                {item.calendar_url ? <a className="secondary-button" href={item.calendar_url} target="_blank" rel="noopener">افزودن به تقویم گوگل</a> : null}
-              </div>
-            ) : null}
-            {item.can_cancel ? <button className="danger-button" type="button" onClick={() => cancel(item.id)}>لغو جلسه</button> : null}
-          </article>
-        ))}
-      </div>
-    </ClientShell>
-  );
-}
-
-function ClientPayments() {
-  const { loading, error, data } = useFetch("/api/client/payments/");
-  return (
-    <ClientShell section="payments">
-      <p className="eyebrow">رسید آفلاین</p>
-      <h1>پرداخت‌های من</h1>
-      <Alert>{error}</Alert>
-      {loading && !data ? <ListSkeleton /> : null}
-      <div className="panel-grid">
-        {(data?.receipts || []).map((item) => (
-          <article className="record-card payment-card" id={`receipt-${item.id}`} key={item.id}>
-            <div className="record-card__row">
-              <strong>{item.amount}</strong>
-              <Badge status={item.status}>{item.status_label}</Badge>
-            </div>
-            <div className="payment-card__meta">
-              <span>پیگیری {item.reference}</span>
-              <Badge status={item.booking_status}>{item.booking_label}</Badge>
-              {item.file ? <a href={item.file}>فایل رسید</a> : null}
-            </div>
-          </article>
-        ))}
-      </div>
-      {data && !data.receipts.length ? <p className="empty-state">هنوز رسیدی نفرستاده‌اید.</p> : null}
+      {view === "list" && data ? (
+        bookings.length ? (
+          <div className="panel-grid">
+            {bookings.map((item) => (
+              <article className="record-card" id={`booking-${item.id}`} key={item.id}>
+                <div className="record-card__row">
+                  <strong>{item.therapist}</strong>
+                  <Badge status={item.status}>{item.status_label}</Badge>
+                </div>
+                <p>{item.date}، ساعت {item.time}</p>
+                {item.meet_url || item.calendar_url ? (
+                  <div className="session-actions">
+                    {item.meet_url ? <a className="primary-button" href={item.meet_url} target="_blank" rel="noopener">ورود به جلسه</a> : null}
+                    {item.calendar_url ? <a className="secondary-button" href={item.calendar_url} target="_blank" rel="noopener">افزودن به تقویم گوگل</a> : null}
+                  </div>
+                ) : null}
+                {item.can_cancel ? <button className="danger-button" type="button" onClick={() => cancel(item.id)}>لغو جلسه</button> : null}
+              </article>
+            ))}
+          </div>
+        ) : <p className="empty-state">هنوز جلسه‌ای ندارید.</p>
+      ) : null}
     </ClientShell>
   );
 }
 
 function Notes({ path, section, shell: Shell }) {
-  const { loading, error, data } = useFetch(path);
+  const route = usePath();
+  const box = new URLSearchParams(route.split("?")[1] || "").get("box") === "read" ? "read" : "unread";
+  const base = path.startsWith("/api/therapist/") ? "/therapist/notifications/" : "/profile/notifications/";
+  const { loading, error, data } = useFetch(`${path}?box=${box}`);
+  async function markRead(item, event) {
+    if (item.status !== "unread") return;
+    event.preventDefault();
+    try {
+      await api(path, { method: "POST", body: { id: item.id } });
+    } catch (err) {
+      toast(err.message, "error");
+      return;
+    }
+    if (item.link) window.location.assign(item.link);
+    else go(`${base}?box=read`);
+  }
   return (
     <Shell section={section}>
       <p className="eyebrow">خبرها</p>
       <h1>اعلانات</h1>
+      <nav className="account-tabs" aria-label="وضعیت اعلان">
+        <a className={box === "unread" ? "is-active" : ""} href={base} aria-current={box === "unread" ? "page" : undefined}>خوانده‌نشده</a>
+        <a className={box === "read" ? "is-active" : ""} href={`${base}?box=read`} aria-current={box === "read" ? "page" : undefined}>خوانده‌شده</a>
+      </nav>
+      {box === "read" ? <p className="muted">فقط ۳۰ روز اخیر.</p> : null}
       <Alert>{error}</Alert>
       {loading && !data ? <ListSkeleton /> : null}
       <div className="panel-grid">
@@ -1410,10 +2142,16 @@ function Notes({ path, section, shell: Shell }) {
               <p>{item.body}</p>
             </>
           );
-          return item.link ? <a className="record-card" href={item.link} key={item.id}>{body}</a> : <article className="record-card" key={item.id}>{body}</article>;
+          if (item.link) return <a className="record-card" href={item.link} key={item.id} onClick={(event) => markRead(item, event)}>{body}</a>;
+          return (
+            <article className="record-card" key={item.id}>
+              {body}
+              {item.status === "unread" ? <button className="secondary-button" type="button" onClick={(event) => markRead(item, event)}>خواندم</button> : null}
+            </article>
+          );
         })}
       </div>
-      {data && !data.notes.length ? <p className="empty-state">خبری نیست.</p> : null}
+      {data && !data.notes.length ? <p className="empty-state">{box === "read" ? "در ۳۰ روز اخیر خبر خوانده‌شده‌ای نیست." : "خبر خوانده‌نشده‌ای نیست."}</p> : null}
     </Shell>
   );
 }
@@ -1621,7 +2359,7 @@ function Tasks() {
   );
 }
 
-function Income() {
+function SessionPayments({ hidden = false }) {
   const { loading, error, data } = useFetch("/api/therapist/income/");
   const groups = [
     ["دریافت‌شده", data?.received || []],
@@ -1629,34 +2367,34 @@ function Income() {
     ["بازپرداخت", data?.refunded || []],
   ];
   return (
-    <TherapistShell section="income">
-      <h1>درآمد</h1>
+    <section>
+      <h2>پرداخت جلسه‌ها</h2>
       <Alert>{error}</Alert>
       {loading && !data ? <ListSkeleton /> : null}
-      {data ? (data.totals || []).map((item) => <p key={item.currency}><strong>{item.label}</strong></p>) : null}
+      {data ? (data.totals || []).map((item) => <p key={item.currency}><strong><MoneyFigure hidden={hidden}>{item.label}</MoneyFigure></strong></p>) : null}
       {data ? groups.map(([title, rows]) => (
         <section key={title}>
-          <h2>{title}</h2>
+          <h3>{title}</h3>
           {rows.map((item) => (
             <article className="record-card" key={item.id}>
-              <div className="record-card__row"><strong>{item.amount}</strong><Badge status={item.status}>{item.status_label}</Badge></div>
+              <div className="record-card__row"><strong><MoneyFigure hidden={hidden}>{item.amount}</MoneyFigure></strong><Badge status={item.status}>{item.status_label}</Badge></div>
               <p>{item.client} · {item.reference}</p>
             </article>
           ))}
           {!rows.length ? <p className="empty-state">موردی نیست.</p> : null}
         </section>
       )) : null}
-    </TherapistShell>
+    </section>
   );
 }
 
-function TherapistProfile() {
+function TherapistProfile({ tab = "info" }) {
   const { loading, error, data } = useFetch("/api/therapist/profile/");
   const profile = data?.profile;
   async function submit(event) {
     event.preventDefault();
     try {
-      const result = await api("/api/therapist/profile/", { method: "POST", body: new FormData(event.currentTarget) });
+      const result = await api("/api/therapist/profile/", { method: "POST", body: stripMoney(new FormData(event.currentTarget)) });
       toast(result.message);
     } catch (err) {
       toast(err.message, "error");
@@ -1665,13 +2403,15 @@ function TherapistProfile() {
   return (
     <TherapistShell section="profile">
       <h1>حساب کاربری</h1>
-      <Alert>{error}</Alert>
-      {loading && !profile ? <FormSkeleton rows={6} /> : null}
-      {profile ? <p><Badge status={profile.status}>{profile.status_label}</Badge></p> : null}
-      {profile?.rejection ? <p className="form-error">علت رد: {profile.rejection}</p> : null}
-      {profile?.google_email ? <p>تقویم گوگل وصل است: {profile.google_email}</p> : null}
-      {profile && !profile.google_email ? <p><a className="secondary-button" href="/therapist/calendar/connect/" data-reload="true">اتصال تقویم گوگل</a></p> : null}
-      {profile ? (
+      <AccountTabs infoHref="/therapist/profile/" bankHref="/therapist/bank/" tab={tab} />
+      {tab === "bank" ? <BankAccounts role="therapist" /> : null}
+      {tab === "info" ? <Alert>{error}</Alert> : null}
+      {tab === "info" && loading && !profile ? <FormSkeleton rows={6} /> : null}
+      {tab === "info" && profile ? <p><Badge status={profile.status}>{profile.status_label}</Badge></p> : null}
+      {tab === "info" && profile?.rejection ? <p className="form-error">علت رد: {profile.rejection}</p> : null}
+      {tab === "info" && profile?.google_email ? <p>تقویم گوگل وصل است: {profile.google_email}</p> : null}
+      {tab === "info" && profile && !profile.google_email ? <p><a className="secondary-button" href="/therapist/calendar/connect/" data-reload="true">اتصال تقویم گوگل</a></p> : null}
+      {tab === "info" && profile ? (
         <form className="stack-form" onSubmit={submit}>
           <label htmlFor="display_name">نام نمایشی</label>
           <input id="display_name" name="display_name" defaultValue={profile.display_name} required />
@@ -1686,7 +2426,7 @@ function TherapistProfile() {
           <label htmlFor="introduction">معرفی</label>
           <textarea id="introduction" name="introduction" rows="4" defaultValue={profile.introduction} required />
           <label htmlFor="session_price">قیمت جلسه</label>
-          <input id="session_price" name="session_price" defaultValue={profile.session_price} required />
+          <MoneyInput id="session_price" name="session_price" defaultValue={profile.session_price} required />
           <label htmlFor="photo">عکس</label>
           <input id="photo" name="photo" type="file" />
           <label htmlFor="license_file">فایل مجوز</label>
@@ -1827,13 +2567,13 @@ function TherapistSessions() {
     return (
       <article className="record-card" id={`booking-${item.id}`}>
         <div className="record-card__row"><strong>{item.client}</strong><Badge status={item.status}>{item.status_label}</Badge></div>
-        <p>{item.date}، ساعت {item.time} · {item.price}</p>
+        <p>{item.date}، ساعت {item.time} · <MoneyFigure>{item.price}</MoneyFigure></p>
         {item.note ? <p>{item.note}</p> : null}
         {item.receipt ? <p>رسید {item.receipt.reference}: <Badge status={item.receipt.status}>{item.receipt.status_label}</Badge></p> : null}
         {item.receipt?.file ? <a className="secondary-button" href={item.receipt.file}>فایل رسید</a> : null}
         <div className="button-row">
-          {item.status === "awaiting" ? <button className="primary-button" type="button" onClick={() => act(item.id, "accept")}>تأیید رسید</button> : null}
-          {item.status === "awaiting" ? <button className="danger-button" type="button" onClick={() => act(item.id, "reject")}>رد رسید</button> : null}
+          {item.status === "awaiting" && item.receipt?.reference !== "WALLET" ? <button className="primary-button" type="button" onClick={() => act(item.id, "accept")}>تأیید رسید</button> : null}
+          {item.status === "awaiting" && item.receipt?.reference !== "WALLET" ? <button className="danger-button" type="button" onClick={() => act(item.id, "reject")}>رد رسید</button> : null}
           {item.status === "awaiting" || item.status === "confirmed" ? <button className="danger-button" type="button" onClick={() => act(item.id, "cancel")}>لغو</button> : null}
           {item.status === "confirmed" ? <button className="secondary-button" type="button" onClick={() => act(item.id, "complete")}>انجام شد</button> : null}
         </div>
@@ -1860,6 +2600,201 @@ function TherapistSessions() {
   );
 }
 
+function formatOfferMoney(value, currency) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  const text = commaNumber(number, currency === "IRR" ? 0 : 2);
+  if (currency === "IRR") return `ریال ${text}`;
+  if (currency === "EUR") return `یورو ${text}`;
+  return `دلار ${text}`;
+}
+
+function AffiliatePage() {
+  const { data: me } = useMe();
+  const signedIn = Boolean(me?.authenticated);
+  const offer = useFetch("/api/affiliate/offer/");
+  const [sessionCount, setSessionCount] = useState(20);
+  const [quote, setQuote] = useState(null);
+  const [quoteError, setQuoteError] = useState("");
+  const rules = offer.data;
+  const accountHref = !signedIn
+    ? "/accounts/login/?next=/profile/affiliate/"
+    : me.is_therapist ? "/therapist/affiliate/" : "/profile/affiliate/";
+  const joinHref = signedIn ? accountHref : "/accounts/register/?next=/profile/affiliate/";
+  const [link, setLink] = useState({ loading: false, error: "", data: null });
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let live = true;
+    setLink({ loading: true, error: "", data: null });
+    api("/api/affiliate/")
+      .then((data) => { if (live) setLink({ loading: false, error: "", data }); })
+      .catch((error) => { if (live) setLink({ loading: false, error: error.message, data: null }); });
+    return () => { live = false; };
+  }, [signedIn]);
+  const percentLabel = rules ? new Intl.NumberFormat("fa-IR").format(Number(rules.percent)) : "";
+
+  useEffect(() => {
+    if (!rules) return undefined;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ successful_sessions: String(sessionCount) });
+    fetch(`/api/affiliate/offer/?${params}`, { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then((response) => response.json())
+      .then((data) => {
+        if (!data.ok) {
+          setQuote(null);
+          setQuoteError(data.message || "محاسبه انجام نشد.");
+          return;
+        }
+        setQuoteError("");
+        setQuote(data);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setQuoteError("محاسبه انجام نشد.");
+      });
+    return () => controller.abort();
+  }, [rules, sessionCount]);
+
+  const faqs = [
+    {
+      question: "پورسانت هر جلسه چقدر است؟",
+      answer: rules
+        ? `برای هر جلسه واجد شرایط، ${percentLabel} درصد مبلغ جلسه تا سقف ${formatOfferMoney(rules.max_commission_usd, "USD")} به شما تعلق می‌گیرد.`
+        : "مبلغ پورسانت را تا بارگذاری تنظیم سیستم نمی‌توانیم نشان دهیم.",
+    },
+    {
+      question: "آیا فقط برای جلسه اول پاداش دریافت می‌کنم؟",
+      answer: "خیر. برای تمام جلسات واجد شرایط افرادی که از طریق لینک شما ثبت‌نام کرده‌اند پاداش دریافت می‌کنید.",
+    },
+    {
+      question: "چه زمانی پاداش ثبت می‌شود؟",
+      answer: "پس از تکمیل جلسه و تأیید پرداخت موفق، پاداش طبق قوانین سیستم ثبت می‌شود.",
+    },
+    {
+      question: "آیا محدودیتی برای معرفی افراد وجود دارد؟",
+      answer: "خیر. محدودیتی برای تعداد افراد معرفی‌شده وجود ندارد.",
+    },
+    {
+      question: "چطور درآمد خود را مشاهده کنم؟",
+      answer: "بعد از ورود، لینک اختصاصی و وضعیت پاداش‌ها در حساب همکاری دیده می‌شود.",
+    },
+    {
+      question: "اگر جلسه لغو شود چه اتفاقی می‌افتد؟",
+      answer: "جلسات لغوشده یا پرداخت‌نشده مشمول پورسانت نمی‌شوند. در صورت بازگشت وجه، پاداش مطابق قوانین سیستم اصلاح می‌شود.",
+    },
+  ];
+
+  return (
+    <>
+      <section className="hero affiliate-hero">
+        <div className="landing-wrap affiliate-hero__grid">
+          <div>
+            <p className="eyebrow">همکاری در معرفی</p>
+            <h1>همزبان را معرفی کنید، درآمد مستمر داشته باشید</h1>
+            <p className="hero__lead">با معرفی همزبان به دیگران، از هر جلسه واجد شرایط آن‌ها سهم دریافت کنید.</p>
+            <Alert>{offer.error}</Alert>
+            {offer.loading ? <p className="muted">در حال خواندن تنظیم همکاری…</p> : null}
+            {rules ? (
+              <div className="affiliate-highlights">
+                <p><strong>{percentLabel}٪ پورسانت از هر جلسه</strong></p>
+                <p>تا سقف معادل <MoneyFigure>{formatOfferMoney(rules.max_commission_usd, "USD")}</MoneyFigure> برای هر جلسه</p>
+                {rules.enabled ? null : <p>ثبت پاداش جدید فعلاً خاموش است.</p>}
+              </div>
+            ) : null}
+            <div className="hero__actions">
+              <a className="primary-button" href={joinHref}>{signedIn ? "دیدن لینک اختصاصی" : "ثبت‌نام و دریافت لینک اختصاصی"}</a>
+              {signedIn ? null : <a className="secondary-button" href="/accounts/login/?next=/profile/affiliate/">ورود</a>}
+            </div>
+          </div>
+          <form className="affiliate-calc__card" onSubmit={(event) => event.preventDefault()}>
+            <h2>درآمد خود را محاسبه کنید</h2>
+            <label>تعداد جلسه‌های موفق
+              <input type="range" min="1" max="100" value={sessionCount} onChange={(event) => setSessionCount(Number(event.target.value))} />
+              <input className="ltr" inputMode="numeric" min="1" max="100" value={sessionCount} onChange={(event) => setSessionCount(Math.min(100, Math.max(1, Number(event.target.value) || 1)))} />
+            </label>
+            <Alert>{quoteError}</Alert>
+            {quote ? (
+              <dl>
+                <div><dt>جلسه‌های موفق</dt><dd>{new Intl.NumberFormat("fa-IR").format(quote.successful_sessions)}</dd></div>
+                <div><dt>درآمد</dt><dd><MoneyFigure>{formatOfferMoney(quote.earnings, "USD")}</MoneyFigure></dd></div>
+              </dl>
+            ) : null}
+            <p className="stat-note">این محاسبه صرفاً تخمینی است و درآمد نهایی به تعداد جلسات تکمیل‌شده، پرداخت‌های موفق و شرایط همکاری بستگی دارد.</p>
+          </form>
+        </div>
+      </section>
+
+      <section className="landing-section">
+        <div className="landing-wrap">
+          <p className="eyebrow">سه قدم</p>
+          <h2>چطور درآمد کسب کنیم؟</h2>
+          <ol className="affiliate-steps">
+            <li><span>۱</span><Icon name="person_add" /><h3>ثبت‌نام</h3><p>در همزبان ثبت‌نام کنید و لینک معرفی اختصاصی خود را دریافت کنید.</p></li>
+            <li><span>۲</span><Icon name="share" /><h3>معرفی دوستان</h3><p>لینک اختصاصی خود را با دیگران به اشتراک بگذارید.</p></li>
+            <li><span>۳</span><Icon name="savings" /><h3>کسب درآمد</h3><p>از هر جلسه تکمیل‌شده و پرداخت‌شده افراد معرفی‌شده، پاداش دریافت کنید.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section className="landing-section landing-section--soft">
+        <div className="landing-wrap">
+          <p className="eyebrow">دلیل همکاری</p>
+          <h2>چرا همکاری با همزبان؟</h2>
+          <div className="affiliate-benefits">
+            <article><Icon name="autorenew" /><h3>درآمد تکرارشونده</h3><p>به‌جای دریافت پاداش فقط برای جلسه اول، از هر جلسه واجد شرایط سهم دریافت کنید.</p></article>
+            <article><Icon name="all_inclusive" /><h3>معرفی نامحدود</h3><p>بدون محدودیت در تعداد افرادی که به همزبان معرفی می‌کنید.</p></article>
+            <article><Icon name="lock" /><h3>حفظ حریم خصوصی</h3><p>اطلاعات درمانی و جزئیات جلسات کاربران کاملاً محرمانه باقی می‌ماند.</p></article>
+            <article><Icon name="monitoring" /><h3>گزارش شفاف درآمد</h3><p>پاداش‌های ثبت‌شده و وضعیت درآمد خود را در همین صفحه، بعد از ورود، مشاهده کنید.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section className="landing-section">
+        <div className="landing-wrap">
+          <div className="faq-layout">
+            <div>
+              <p className="eyebrow">پرسش‌ها</p>
+              <h2>سوالات متداول</h2>
+            </div>
+            <div className="faq-list">
+              {faqs.map((item) => (
+                <details className="faq-item" key={item.question}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="landing-section" id="referral-link">
+        <div className="landing-wrap">
+          {signedIn ? (
+            <>
+              <AffiliateShareBox data={link.data} loading={link.loading} error={link.error} titleTag="h2" />
+              <a className="secondary-button" href={accountHref}>دیدن گزارش در حساب همکاری</a>
+            </>
+          ) : (
+            <div className="affiliate-link">
+              <h2>لینک اختصاصی معرفی شما</h2>
+              <p>بعد از ورود، کد و آدرس معرفی با دکمه‌های کپی در حساب همکاری دیده می‌شود.</p>
+              <a className="primary-button" href={accountHref}>ورود به حساب همکاری</a>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="affiliate-final">
+        <div className="landing-wrap">
+          <h2>آماده شروع همکاری هستید؟</h2>
+          <p>همین امروز لینک اختصاصی معرفی خود را دریافت کنید و از معرفی همزبان درآمد داشته باشید.</p>
+          <a className="primary-button" href={joinHref}>شروع همکاری با همزبان</a>
+        </div>
+      </section>
+    </>
+  );
+}
+
 function App() {
   const path = usePath();
   const [pathname, search] = [path.split("?")[0], path.includes("?") ? path.slice(path.indexOf("?")) : ""];
@@ -1867,7 +2802,16 @@ function App() {
   useEffect(() => {
     const titles = {
       "/": "هم‌زبان | درمانگر مناسب خود را پیدا کنید",
+      "/affiliate/": "همکاری در معرفی | هم‌زبان",
       "/profile/": "پروفایل مراجع | هم‌زبان",
+      "/profile/affiliate/": "همکاری در معرفی | هم‌زبان",
+      "/therapist/affiliate/": "همکاری در معرفی | هم‌زبان",
+      "/profile/wallet/": "کیف پول | هم‌زبان",
+      "/profile/payments/": "کیف پول | هم‌زبان",
+      "/profile/bank/": "حساب کاربری | هم‌زبان",
+      "/therapist/wallet/": "کیف پول درمانگر | هم‌زبان",
+      "/therapist/bank/": "حساب کاربری | هم‌زبان",
+      "/therapist/income/": "کیف پول درمانگر | هم‌زبان",
       "/therapist/home/": "امروز | هم‌زبان",
     };
     document.title = titles[route] || "هم‌زبان";
@@ -1880,12 +2824,18 @@ function App() {
   else if ((match = route.match(/^\/therapists\/([^/]+)\/$/)) && match[1] !== "photo") page = <TherapistDetail slug={decodeURIComponent(match[1])} />;
   else if (route === "/accounts/login/") page = <Login />;
   else if (route === "/accounts/register/") page = <Register />;
+  else if (route === "/affiliate/") page = <AffiliatePage />;
   else if (route === "/therapist/") page = <TherapistLanding />;
   else if (route === "/therapist/register/") page = <TherapistRegister />;
   else if (route === "/profile/") page = <ClientOverview />;
-  else if (route === "/profile/account/") page = <ClientAccount />;
+  else if (route === "/profile/account/") page = <ClientAccount tab="info" />;
   else if (route === "/profile/sessions/") page = <ClientSessions key={search} />;
-  else if (route === "/profile/payments/") page = <ClientPayments />;
+  else if (route === "/profile/payments/") page = <WalletPage role="client" />;
+  else if (route === "/profile/affiliate/" || route === "/therapist/affiliate/") page = <ClientAffiliate key={search} />;
+  else if (route === "/profile/wallet/") page = <WalletPage role="client" />;
+  else if (route === "/profile/bank/") page = <ClientAccount tab="bank" />;
+  else if (route === "/therapist/wallet/") page = <WalletPage role="therapist" />;
+  else if (route === "/therapist/bank/") page = <TherapistProfile tab="bank" />;
   else if (route === "/profile/notifications/") page = <Notes path="/api/client/notifications/" section="notifications" shell={ClientShell} />;
   else if (route === "/therapist/home/") page = <TherapistToday />;
   else if (route === "/therapist/notifications/") page = <Notes path="/api/therapist/notifications/" section="notifications" shell={TherapistShell} />;
@@ -1894,8 +2844,8 @@ function App() {
   else if ((match = route.match(/^\/therapist\/students\/(\d+)\/$/))) page = <Crm userId={match[1]} />;
   else if (route === "/therapist/caseload/") page = <Caseload key={search} />;
   else if (route === "/therapist/tasks/") page = <Tasks />;
-  else if (route === "/therapist/income/") page = <Income />;
-  else if (route === "/therapist/profile/") page = <TherapistProfile />;
+  else if (route === "/therapist/income/") page = <WalletPage role="therapist" />;
+  else if (route === "/therapist/profile/") page = <TherapistProfile tab="info" />;
   else if (route === "/therapist/hours/") page = <Hours />;
   else if (route === "/therapist/sessions/") page = <TherapistSessions />;
   return <MeProvider>{page}<ToastStack /></MeProvider>;

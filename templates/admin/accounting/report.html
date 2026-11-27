@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+    <style>
+        .acct-report { display: grid; gap: 16px; }
+        .acct-report section { padding: 16px; border: 1px solid var(--color-base-200); border-radius: 12px; }
+        .acct-report h2 { margin: 0 0 6px; font-size: 16px; }
+        .acct-report p { margin: 0 0 12px; }
+        .acct-report table { width: 100%; border-collapse: collapse; }
+        .acct-report th, .acct-report td { padding: 8px 0; border-bottom: 1px solid var(--color-base-200); text-align: start; }
+        .acct-report .ltr { direction: ltr; unicode-bidi: isolate; }
+        .acct-report .acct-counts { display: flex; flex-wrap: wrap; gap: 16px; }
+        .acct-report .acct-counts strong { display: block; font-size: 20px; }
+    </style>
+    <div class="acct-report">
+        <p>ارزها با هم جمع نمی‌شوند. درآمد هم‌زبان از پولی که برای دیگران نگه داشته شده جدا است.</p>
+        <section>
+            <div class="acct-counts">
+                <div><span>واریز در انتظار</span><strong>{{ pending_deposits }}</strong></div>
+                <div><span>برداشت در انتظار</span><strong>{{ pending_withdrawals }}</strong></div>
+                <div>
+                    <span>تعهد پرداخت باز</span>
+                    {% if outstanding %}
+                        {% for row in outstanding %}<strong class="ltr">{{ row.amount }} {{ row.currency }}</strong>{% endfor %}
+                    {% else %}
+                        <strong>۰</strong>
+                    {% endif %}
+                </div>
+                <div>
+                    <span>مغایرت دفترکل</span>
+                    <strong>{% if mismatches %}{{ mismatches|length }}{% else %}ندارد{% endif %}</strong>
+                </div>
+            </div>
+        </section>
+        {% for title, note, rows in sections %}
+            <section>
+                <h2>{{ title }}</h2>
+                <p>{{ note }}</p>
+                {% if rows %}
+                    <table>
+                        <thead>
+                            <tr><th>ارز</th><th>مانده ثبت‌شده</th><th>قابل استفاده</th><th>رزرو</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr>
+                                    <td>{{ row.currency }}</td>
+                                    <td class="ltr">{{ row.posted }}</td>
+                                    <td class="ltr">{{ row.available }}</td>
+                                    <td class="ltr">{{ row.reserved }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p>مبلغی در این حساب نیست.</p>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

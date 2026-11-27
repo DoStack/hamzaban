@@ -9,6 +9,7 @@ from clients.views import (
     data_file,
     data_index,
     favicon,
+    affiliate_page,
     home,
     register,
     therapist_detail,
@@ -16,6 +17,7 @@ from clients.views import (
     therapist_list,
     therapist_register,
 )
+from affiliates.views import referral_landing
 from therapy.views import book, license_file, manifest, receipt_file, service_worker, therapist_photo
 
 admin.site.site_header = "هم‌زبان"
@@ -51,6 +53,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/login/", HamzabanLoginView.as_view(), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
+    path("ref/<str:code>/", referral_landing, name="affiliate_ref"),
+    path("affiliate/", affiliate_page, name="affiliate_page"),
     path("accounts/register/", register, name="register"),
     path("therapist/register/", therapist_register, name="therapist_register"),
     path("therapist/", therapist_landing, name="therapist_landing"),

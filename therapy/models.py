@@ -59,6 +59,12 @@ class TherapistProfile(models.Model):
         validators=[MinValueValidator(1)],
     )
     timezone = models.CharField("منطقه زمانی", max_length=64, choices=TIMEZONES, default="Asia/Tehran")
+    clinic = models.ForeignKey(
+        "clinics.Clinic",
+        on_delete=models.PROTECT,
+        related_name="therapists",
+        verbose_name="کلینیک",
+    )
     status = models.CharField(
         "وضعیت",
         max_length=20,
@@ -97,6 +103,11 @@ class TherapistProfile(models.Model):
         return format_money(self.session_price, self.currency)
 
     def save(self, *args, **kwargs):
+        from clinics.services import assign_default_clinic, guard_clinic_change
+
+        if assign_default_clinic(self) and kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"clinic"}
+        guard_clinic_change(self)
         previous = None
         if self.pk:
             previous = type(self).objects.filter(pk=self.pk).values_list("status", flat=True).first()
@@ -115,6 +126,7 @@ class TherapistProfile(models.Model):
         if update_fields is not None and extra:
             kwargs["update_fields"] = set(update_fields) | extra
         super().save(*args, **kwargs)
+        self._clinic_transfer_ok = False
         if previous != self.status:
             from therapy.services import handle_status_change
 
@@ -202,6 +214,12 @@ class Booking(models.Model):
         related_name="bookings",
         verbose_name="درمانگر",
     )
+    clinic = models.ForeignKey(
+        "clinics.Clinic",
+        on_delete=models.PROTECT,
+        related_name="bookings",
+        verbose_name="کلینیک",
+    )
     slot = models.OneToOneField(Slot, null=True, blank=True, on_delete=models.SET_NULL, related_name="booking")
     starts_at = models.DateTimeField("شروع")
     ends_at = models.DateTimeField("پایان")
@@ -225,6 +243,19 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.client_id} {self.starts_at}"
+
+    def save(self, *args, **kwargs):
+        from django.core.exceptions import ValidationError
+
+        if self.pk:
+            previous = type(self).objects.filter(pk=self.pk).values_list("clinic_id", flat=True).first()
+            if previous and self.clinic_id and self.clinic_id != previous:
+                raise ValidationError("کلینیک رزرو بعد از ثبت عوض نمی‌شود.")
+            if previous and not self.clinic_id:
+                self.clinic_id = previous
+        elif not self.clinic_id and self.therapist_id:
+            self.clinic_id = TherapistProfile.objects.values_list("clinic_id", flat=True).get(pk=self.therapist_id)
+        super().save(*args, **kwargs)
 
     @property
     def calendar_url(self):

@@ -10,6 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{% block app_title %}هم‌زبان{% endblock %}">
     <title>{% block title %}هم‌زبان{% endblock %}</title>
+    {% block extra_head %}{% endblock %}
     <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
     <link rel="manifest" href="{% block manifest_href %}{% url 'manifest' %}{% endblock %}">
@@ -32,6 +33,7 @@
         <nav class="site-nav" aria-label="ناوبری اصلی">
             <a href="{% url 'home' %}" {% if request.resolver_match.url_name == "home" %}aria-current="page"{% endif %}>خانه</a>
             <a href="{% url 'therapist_list' %}" {% if request.resolver_match.url_name == "therapist_list" or request.resolver_match.url_name == "therapist_detail" %}aria-current="page"{% endif %}>درمانگرها</a>
+            <a href="{% url 'affiliate_page' %}" {% if request.resolver_match.url_name == "affiliate_page" %}aria-current="page"{% endif %}>همکاری</a>
             <a href="{% url 'home' %}#faq">پرسش‌ها</a>
         </nav>
         <div class="header-actions">
@@ -71,6 +73,7 @@
         </div>
         <nav aria-label="پیوندهای پابرگ">
             <a href="{% url 'therapist_list' %}">درمانگرها</a>
+            <a href="{% url 'affiliate_page' %}">همکاری</a>
             <a href="{% url 'therapist_landing' %}">ثبت‌نام درمانگر</a>
             <a href="{% url 'home' %}#faq">پرسش‌ها</a>
             {% if request.user.is_authenticated %}

@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 {% load assets %}
 
-{% block title %}هم‌زبان{% endblock %}
+{% block title %}{% if page_title %}{{ page_title }}{% else %}هم‌زبان{% endif %}{% endblock %}
+{% block extra_head %}
+{% if page_description %}
+<meta name="description" content="{{ page_description }}">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ page_description }}">
+<meta property="og:locale" content="fa_IR">
+{% endif %}
+{% endblock %}
 {% block body_class %}{% if spa_app != "site" %}app-shell{% endif %}{% endblock %}
 {% block app_title %}{% if spa_app == "client" %}هم‌زبان مراجع{% elif spa_app == "therapist" %}هم‌زبان درمانگر{% else %}هم‌زبان{% endif %}{% endblock %}
 {% block manifest_href %}{% url 'manifest' %}{% if manifest_app %}?app={{ manifest_app }}{% elif spa_app != "site" %}?app={{ spa_app }}{% endif %}{% endblock %}
@@ -10,6 +18,7 @@
 {% block site_footer %}{% if spa_app == "site" %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
+{% if affiliate_share %}{{ affiliate_share|json_script:"affiliate-share" }}{% endif %}
 <div id="app" data-app="{{ spa_app }}"></div>
 {% endblock %}
 
