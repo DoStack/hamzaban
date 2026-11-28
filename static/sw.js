@@ -1,4 +1,4 @@
-const CACHE = "hamzaban-static-v6";
+const CACHE = "avina-static-v7";
 const FILES = [
   "/static/css/fonts.css",
   "/static/favicon.svg",

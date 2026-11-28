@@ -1,11 +1,11 @@
-# Hamzaban project guide
+# Avina project guide
 
 These instructions apply to work in this repository. Follow the current request and the repository's actual files; roadmap items are context, not authorization to build every planned feature.
 
 ## Project status and direction
 
 - The GitHub repository is `https://github.com/DoStack/hamzaban`. This local checkout is connected to it on `main`; keep commits and pushes separate from local setup unless requested.
-- Hamzaban uses Django, PostgreSQL, Django templates, and React JavaScript bundled locally for interactive client experiences.
+- Avina (آوینا, main domain avinatalk.com) uses Django, PostgreSQL, Django templates, and React JavaScript bundled locally for interactive client experiences.
 - The first customer-facing area is the client profile. The admin experience uses Django Unfold.
 - Vercel Hobby is a planned deployment target. Deployment access will be provided later; do not deploy or add credentials before then. Recheck the runtime, database, static-file, and background-job requirements when deployment work is requested.
 - The current starter establishes the shared project shell and profile layout only. Do not implement roadmap features until asked.
@@ -31,9 +31,9 @@ Useful reference areas in Service45 include:
 - `config/settings.py` and `config/admin_setup.py` for Django and Unfold setup.
 - `services/templates/services/profile/` for the profile page structure.
 - `services/static/services/admin/unfold-custom.css` and `services/static/services/` for admin styling, local assets, and frontend patterns.
-- The existing primary teal accent is `#3AA58C`; reuse the Service45 palette and design tokens as the starting point. The current Hamzaban admin theme uses the same Unfold primary scale.
+- The existing primary teal accent is `#3AA58C`; reuse the Service45 palette and design tokens as the starting point. The current Avina admin theme uses the same Unfold primary scale.
 
-Do not copy Service45 wholesale. Keep its car-service models, migrations, business rules, production configuration, database dumps, uploaded media, `.env` files, and credentials out of Hamzaban. Rebuild domain models, permissions, URLs, and admin registrations for Hamzaban. Never point Hamzaban at a Service45 database.
+Do not copy Service45 wholesale. Keep its car-service models, migrations, business rules, production configuration, database dumps, uploaded media, `.env` files, and credentials out of Avina. Rebuild domain models, permissions, URLs, and admin registrations for Avina. Never point Avina at a Service45 database.
 
 ## Stack and implementation rules
 

@@ -203,7 +203,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 UNFOLD = {
-    "SITE_TITLE": "Hamzaban",
+    "SITE_TITLE": "Avina",
     "SITE_FAVICONS": [
         {
             "rel": "icon",
@@ -211,7 +211,7 @@ UNFOLD = {
             "type": "image/svg+xml",
         },
     ],
-    "SITE_HEADER": "هم‌زبان",
+    "SITE_HEADER": "آوینا",
     "SITE_SUBHEADER": "پنل مدیریت",
     "SITE_SYMBOL": "psychology",
     "COLORS": {

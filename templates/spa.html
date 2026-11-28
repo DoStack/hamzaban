@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load assets %}
 
-{% block title %}{% if page_title %}{{ page_title }}{% else %}هم‌زبان{% endif %}{% endblock %}
+{% block title %}{% if page_title %}{{ page_title }}{% else %}آوینا{% endif %}{% endblock %}
 {% block extra_head %}
 {% if page_description %}
 <meta name="description" content="{{ page_description }}">
@@ -11,7 +11,7 @@
 {% endif %}
 {% endblock %}
 {% block body_class %}{% if spa_app != "site" %}app-shell{% endif %}{% endblock %}
-{% block app_title %}{% if spa_app == "client" %}هم‌زبان مراجع{% elif spa_app == "therapist" %}هم‌زبان درمانگر{% else %}هم‌زبان{% endif %}{% endblock %}
+{% block app_title %}{% if spa_app == "client" %}آوینا مراجع{% elif spa_app == "therapist" %}آوینا درمانگر{% else %}آوینا{% endif %}{% endblock %}
 {% block manifest_href %}{% url 'manifest' %}{% if manifest_app %}?app={{ manifest_app }}{% elif spa_app != "site" %}?app={{ spa_app }}{% endif %}{% endblock %}
 {% block main_class %}{% if spa_app == "site" %}landing{% else %}page-content{% endif %}{% endblock %}
 {% block site_chrome %}{% if spa_app == "site" %}{{ block.super }}{% endif %}{% endblock %}

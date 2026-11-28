@@ -24,13 +24,13 @@ def data_directory():
     return Path(settings.BASE_DIR) / "data"
 
 
-PROJECT_NAMES = {"hamzaban": "هم‌زبان"}
+PROJECT_NAMES = {"hamzaban": "آوینا"}
 DOCUMENT_NAMES = {
     "Hamzaban_roadmap_v1.html": "نقشه راه",
     "Hamzaban_startup_master_plan.html": "برنامه اصلی",
 }
 PINNED_SECTIONS = (
-    ("هم‌زبان", ("Hamzaban_roadmap_v1.html",)),
+    ("آوینا", ("Hamzaban_roadmap_v1.html",)),
     ("برنامه استارتاپ", ("Hamzaban_startup_master_plan.html",)),
 )
 _TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
@@ -130,8 +130,8 @@ def affiliate_page(request):
     return render_spa(
         request,
         "site",
-        page_title="همکاری در معرفی | هم‌زبان",
-        page_description="با معرفی هم‌زبان، از هر جلسه واجد شرایط سهم بگیرید. مقدار پورسانت همان تنظیم فعلی سیستم است.",
+        page_title="همکاری در معرفی | آوینا",
+        page_description="با معرفی آوینا، از هر جلسه واجد شرایط سهم بگیرید. مقدار پورسانت همان تنظیم فعلی سیستم است.",
     )
 
 

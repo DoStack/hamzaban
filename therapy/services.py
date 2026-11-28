@@ -457,7 +457,7 @@ def _sync_calendar(booking_id, publish):
         notify(
             booking.therapist.user,
             "تقویم گوگل به‌روز نشد",
-            "جلسه در هم‌زبان ثبت است، اما رویداد تقویم ساخته یا حذف نشد.",
+            "جلسه در آوینا ثبت است، اما رویداد تقویم ساخته یا حذف نشد.",
             link=_event_link("therapist_sessions", f"booking-{booking.pk}"),
             event_key=f"booking-{booking.pk}",
         )
@@ -473,7 +473,7 @@ def _sync_calendar(booking_id, publish):
 
 
 def confirm_wallet_booking(booking):
-    """The full fee is already in the Hamzaban wallet. Confirm the session without a therapist receipt check.
+    """The full fee is already in the Avina wallet. Confirm the session without a therapist receipt check.
 
     The therapist share stays unsettled until a later settlement rule says how to split it.
     """
@@ -500,14 +500,14 @@ def confirm_wallet_booking(booking):
         notify(
             booking.client,
             "جلسه قطعی شد",
-            "مبلغ کامل به کیف هم‌زبان پرداخت شد و جلسه رزرو شد.",
+            "مبلغ کامل به کیف آوینا پرداخت شد و جلسه رزرو شد.",
             link=_event_link("client_sessions", f"booking-{booking.pk}"),
             event_key=f"booking-{booking.pk}",
         )
         notify(
             profile.user,
             "جلسه رزرو شد",
-            f"جلسهٔ {when} قطعی شد. مبلغ نزد هم‌زبان است و تسویهٔ سهم شما بعداً انجام می‌شود.",
+            f"جلسهٔ {when} قطعی شد. مبلغ نزد آوینا است و تسویهٔ سهم شما بعداً انجام می‌شود.",
             link=_event_link("therapist_sessions", f"booking-{booking.pk}"),
             event_key=f"booking-{booking.pk}",
         )

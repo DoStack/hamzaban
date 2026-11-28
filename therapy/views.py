@@ -584,11 +584,11 @@ def manifest(request):
 
     app = request.GET.get("app")
     if app == "client":
-        name, start = "هم‌زبان مراجع", "/profile/"
+        name, start = "آوینا مراجع", "/profile/"
     elif app == "therapist":
-        name, start = "هم‌زبان درمانگر", "/therapist/home/"
+        name, start = "آوینا درمانگر", "/therapist/home/"
     else:
-        name, start = "هم‌زبان", "/"
+        name, start = "آوینا", "/"
     icons = [
         {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
         {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
@@ -598,7 +598,7 @@ def manifest(request):
         {
             "id": start,
             "name": name,
-            "short_name": "هم‌زبان",
+            "short_name": "آوینا",
             "start_url": start,
             "scope": "/",
             "display": "standalone",

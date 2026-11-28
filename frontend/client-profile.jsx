@@ -14,7 +14,7 @@ function ClientProfile({ name }) {
         <span className="welcome-card__sparkle material-symbols-outlined" aria-hidden="true">waving_hand</span>
         <div>
           <h2>سلام، {name}</h2>
-          <p>این فضای شخصی شما در هم‌زبان است.</p>
+          <p>این فضای شخصی شما در آوینا است.</p>
         </div>
       </div>
       <div className="overview-grid">

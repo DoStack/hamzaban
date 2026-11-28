@@ -20,8 +20,8 @@ from clients.views import (
 from affiliates.views import referral_landing
 from therapy.views import book, license_file, manifest, receipt_file, service_worker, therapist_photo
 
-admin.site.site_header = "هم‌زبان"
-admin.site.site_title = "هم‌زبان"
+admin.site.site_header = "آوینا"
+admin.site.site_title = "آوینا"
 admin.site.index_title = "داشبورد"
 
 _admin_urls = admin.site.get_urls

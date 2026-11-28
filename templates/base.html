@@ -8,8 +8,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="{% block app_title %}هم‌زبان{% endblock %}">
-    <title>{% block title %}هم‌زبان{% endblock %}</title>
+    <meta name="apple-mobile-web-app-title" content="{% block app_title %}آوینا{% endblock %}">
+    <title>{% block title %}آوینا{% endblock %}</title>
     {% block extra_head %}{% endblock %}
     <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
@@ -26,9 +26,9 @@
 <body class="{% block body_class %}{% endblock %}">
     {% block site_chrome %}
     <header class="site-header">
-        <a class="brand" href="{% url 'home' %}" aria-label="هم‌زبان، صفحهٔ اصلی">
+        <a class="brand" href="{% url 'home' %}" aria-label="آوینا، صفحهٔ اصلی">
             <span class="brand-mark" aria-hidden="true">ه</span>
-            <span>هم‌زبان</span>
+            <span>آوینا</span>
         </a>
         <nav class="site-nav" aria-label="ناوبری اصلی">
             <a href="{% url 'home' %}" {% if request.resolver_match.url_name == "home" %}aria-current="page"{% endif %}>خانه</a>
@@ -68,7 +68,7 @@
     {% block site_footer %}
     <footer class="site-footer">
         <div>
-            <strong>هم‌زبان</strong>
+            <strong>آوینا</strong>
             <span>همراه مسیر رشد شما</span>
         </div>
         <nav aria-label="پیوندهای پابرگ">

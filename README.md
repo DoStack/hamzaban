@@ -1,6 +1,6 @@
-# Hamzaban
+# Avina
 
-Hamzaban is a Django and PostgreSQL project with Django-rendered pages and locally bundled React components. The initial profile shell reuses Service45's RTL layout patterns, teal palette, Unfold admin setup, and locally served Peyda (پیدا) font. No Service45 car-service models or database content are included.
+Avina (آوینا, avinatalk.com) is a Django and PostgreSQL project with Django-rendered pages and locally bundled React components. The initial profile shell reuses Service45's RTL layout patterns, teal palette, Unfold admin setup, and locally served Peyda (پیدا) font. No Service45 car-service models or database content are included.
 
 ## Local setup
 

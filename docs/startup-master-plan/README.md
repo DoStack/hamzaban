@@ -1,4 +1,4 @@
-# Hamzaban startup master plan
+# Avina startup master plan
 
 The living plan is a single HTML file:
 

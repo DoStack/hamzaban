@@ -258,7 +258,7 @@ def hold_session_payment(client, booking):
             (clearing, JournalLine.Direction.CREDIT, booking.receipt.amount),
         ],
         idempotency_key=f"session-hold:{booking.pk}",
-        description="پرداخت کامل جلسه به کیف هم‌زبان",
+        description="پرداخت کامل جلسه به کیف آوینا",
         source_type="booking",
         source_id=booking.pk,
         actor=client,

@@ -449,7 +449,7 @@ def _book_paid(request, book):
         return _fail(message)
     except SlotTaken as exc:
         return _fail(str(exc) or "این وقت همین حالا گرفته شد. وقت دیگری را انتخاب کنید.", 409)
-    return _ok(next=reverse("client_wallet"), message="مبلغ به کیف هم‌زبان پرداخت شد و جلسه رزرو شد.")
+    return _ok(next=reverse("client_wallet"), message="مبلغ به کیف آوینا پرداخت شد و جلسه رزرو شد.")
 
 
 def _booking_profile(request, slug):

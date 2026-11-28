@@ -395,7 +395,7 @@ class AdminDataTests(TestCase):
         response = self.client.get(reverse("admin:data_index"))
 
         self.assertContains(response, "سندها")
-        self.assertContains(response, "هم‌زبان")
+        self.assertContains(response, "آوینا")
         self.assertContains(response, "نقشه راه")
         self.assertContains(response, "Hamzaban_roadmap_v1.html")
         opened = self.client.get(reverse("admin:data_file", args=["Hamzaban_roadmap_v1.html"]))
