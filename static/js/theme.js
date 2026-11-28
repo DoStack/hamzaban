@@ -13,6 +13,7 @@ document.addEventListener("click", (event) => {
   document.documentElement.dataset.theme = nextTheme;
   setThemeLabel(nextTheme);
   try {
-    localStorage.setItem("hamzaban-theme", nextTheme);
+    localStorage.setItem("avina-theme", nextTheme);
+    localStorage.removeItem("hamzaban-theme");
   } catch (_) {}
 });

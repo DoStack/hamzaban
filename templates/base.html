@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="{% versioned 'css/site.css' %}">
     <script>
         try {
-            const savedTheme = localStorage.getItem("hamzaban-theme");
+            const savedTheme = localStorage.getItem("avina-theme") || localStorage.getItem("hamzaban-theme");
             document.documentElement.dataset.theme = savedTheme ||
                 (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         } catch (_) {}

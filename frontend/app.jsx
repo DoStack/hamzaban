@@ -252,10 +252,10 @@ function HoursSkeleton() {
 function toast(message, kind = "ok", persist = false) {
   if (!message) return;
   if (persist) {
-    sessionStorage.setItem("hamzaban-toast", JSON.stringify({ message, kind }));
+    sessionStorage.setItem("avina-toast", JSON.stringify({ message, kind }));
     return;
   }
-  window.dispatchEvent(new CustomEvent("hamzaban-toast", { detail: { id: `${Date.now()}-${Math.random()}`, message, kind } }));
+  window.dispatchEvent(new CustomEvent("avina-toast", { detail: { id: `${Date.now()}-${Math.random()}`, message, kind } }));
 }
 
 function ToastStack() {
@@ -266,16 +266,16 @@ function ToastStack() {
       window.setTimeout(() => setItems((list) => list.filter((entry) => entry.id !== item.id)), 4200);
     };
     const onToast = (event) => show(event.detail);
-    window.addEventListener("hamzaban-toast", onToast);
-    const saved = sessionStorage.getItem("hamzaban-toast");
+    window.addEventListener("avina-toast", onToast);
+    const saved = sessionStorage.getItem("avina-toast");
     if (saved) {
-      sessionStorage.removeItem("hamzaban-toast");
+      sessionStorage.removeItem("avina-toast");
       try {
         const item = JSON.parse(saved);
         show({ id: "saved", ...item });
       } catch (_) {}
     }
-    return () => window.removeEventListener("hamzaban-toast", onToast);
+    return () => window.removeEventListener("avina-toast", onToast);
   }, []);
   if (!items.length) return null;
   return (

@@ -2,6 +2,8 @@
 
 Avina (آوینا, avinatalk.com) is a Django and PostgreSQL project with Django-rendered pages and locally bundled React components. The initial profile shell reuses Service45's RTL layout patterns, teal palette, Unfold admin setup, and locally served Peyda (پیدا) font. No Service45 car-service models or database content are included.
 
+> **Brand note (2026-11-28):** the product was renamed from Hamzaban (همزبان) to **Avina (آوینا)**. The main domain is **https://avinatalk.com**. Use Avina / آوینا in all new user-facing text and avinatalk.com in all new links. Contributors and coding agents: read the "Brand" section in [`AGENTS.md`](AGENTS.md) before making changes. The repository keeps the name `hamzaban` for now.
+
 ## Local setup
 
 ```bash

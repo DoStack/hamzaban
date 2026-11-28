@@ -503,9 +503,9 @@ class PanelSmokeTests(TestCase):
             {"action": "mood", "emoji": "😊", "word": "آرام"},
         )
         self.assertTrue(MoodLog.objects.filter(client=self.client_user, word="آرام").exists())
-        self.client.post(reverse("client_reminders"), {"action": "telegram", "telegram_username": "@hamzaban_user"})
+        self.client.post(reverse("client_reminders"), {"action": "telegram", "telegram_username": "@avina_user"})
         self.client_user.client_profile.refresh_from_db()
-        self.assertEqual(self.client_user.client_profile.telegram_username, "hamzaban_user")
+        self.assertEqual(self.client_user.client_profile.telegram_username, "avina_user")
         self.client.post(reverse("client_reminders"), {"action": "telegram", "telegram_username": "no"})
 
         self.client.force_login(self.profile.user)

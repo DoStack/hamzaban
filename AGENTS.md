@@ -2,6 +2,16 @@
 
 These instructions apply to work in this repository. Follow the current request and the repository's actual files; roadmap items are context, not authorization to build every planned feature.
 
+## Brand: Avina (آوینا) — read before any change
+
+As of 2026-11-28 the product is **Avina** (Persian: **آوینا**). The old name Hamzaban / همزبان / هم‌زبان is retired.
+
+- Use "Avina" in English and "آوینا" in Persian in every user-facing string: templates, React components, emails, notifications, Telegram/SMS text, admin labels, PWA manifest, meta tags, docs, and commit or PR text. Never add new "Hamzaban" or "همزبان" text.
+- Main domain: `https://avinatalk.com` (also `www.avinatalk.com`). `hamzaban.bigde.li` still serves the same app as a legacy alias; do not use it in new links, redirects, OAuth redirect URIs, or emails. `avinatalk.ca`, `.icu`, and `.info` redirect to `avinatalk.com` at Cloudflare.
+- Production sits behind Cloudflare (proxied, SSL Full strict, Cloudflare Origin certificate). `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` on the server already include `avinatalk.com` and `www.avinatalk.com`. Any new host-dependent setting (Google OAuth redirect, webhook URL, email links) should use `avinatalk.com`.
+- Internal identifiers that still say "hamzaban" are kept on purpose because renaming them breaks data or infrastructure: the GitHub repo name, the PostgreSQL database and user names, the R2 bucket, config keys `HAMZABAN_BANK_NAME` / `HAMZABAN_BANK_IBAN`, the `hamzaban_referral_code` session key, the Google Calendar `requestId` prefix, and `@imported.hamzaban.invalid` placeholder emails. Do not rename them without a migration plan. New identifiers should use `avina`.
+- If you find leftover user-visible "Hamzaban" / "همزبان" text, replace it with Avina / آوینا in the same change.
+
 ## Project status and direction
 
 - The GitHub repository is `https://github.com/DoStack/hamzaban`. This local checkout is connected to it on `main`; keep commits and pushes separate from local setup unless requested.
@@ -24,7 +34,7 @@ Use **client** and **therapist** for shared product roles. Treat coaching, guita
 
 ## Reuse Service45 as the starting reference
 
-Use `/Users/khodro45/Desktop/codexProject/Service45` as the source for the Django setup, template and static-file patterns, color palette, Unfold admin design, and customer-profile page structure. Preserve the useful structure and visual language while using Hamzaban-specific names and behavior.
+Use `/Users/khodro45/Desktop/codexProject/Service45` as the source for the Django setup, template and static-file patterns, color palette, Unfold admin design, and customer-profile page structure. Preserve the useful structure and visual language while using Avina-specific names and behavior.
 
 Useful reference areas in Service45 include:
 

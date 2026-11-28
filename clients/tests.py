@@ -69,12 +69,12 @@ class ClientProfileTests(TestCase):
         self.assertContains(page, "app-shell")
         account = self.client.post(
             reverse("api_client_account"),
-            data='{"first_name": "لیلا", "email": "leila@example.com", "phone": "09120000000", "telegram_username": "@hamzaban_user"}',
+            data='{"first_name": "لیلا", "email": "leila@example.com", "phone": "09120000000", "telegram_username": "@avina_user"}',
             content_type="application/json",
         )
         self.assertEqual(account.status_code, 200)
         user.client_profile.refresh_from_db()
-        self.assertEqual(user.client_profile.telegram_username, "hamzaban_user")
+        self.assertEqual(user.client_profile.telegram_username, "avina_user")
         self.assertEqual(user.client_profile.phone, "09120000000")
         me = self.client.get(reverse("api_me")).json()
         self.assertEqual(me["phone"], "09120000000")
@@ -397,11 +397,11 @@ class AdminDataTests(TestCase):
         self.assertContains(response, "سندها")
         self.assertContains(response, "آوینا")
         self.assertContains(response, "نقشه راه")
-        self.assertContains(response, "Hamzaban_roadmap_v1.html")
-        opened = self.client.get(reverse("admin:data_file", args=["Hamzaban_roadmap_v1.html"]))
+        self.assertContains(response, "Avina_roadmap_v1.html")
+        opened = self.client.get(reverse("admin:data_file", args=["Avina_roadmap_v1.html"]))
         roadmap = b"".join(opened.streaming_content).decode()
         self.assertEqual(opened["Content-Type"], "text/html; charset=utf-8")
-        self.assertIn("Hamzaban Roadmap v1", roadmap)
+        self.assertIn("Avina Roadmap v1", roadmap)
         self.assertIn('data-board="client"', roadmap)
         self.assertIn('data-board="therapist"', roadmap)
         self.assertEqual(roadmap.count('class="col closed"'), 2)
@@ -414,8 +414,8 @@ class AdminDataTests(TestCase):
 
         self.assertContains(response, "برنامه استارتاپ")
         self.assertContains(response, "برنامه اصلی")
-        self.assertContains(response, "Hamzaban_startup_master_plan.html")
-        opened = self.client.get(reverse("admin:data_file", args=["Hamzaban_startup_master_plan.html"]))
+        self.assertContains(response, "Avina_startup_master_plan.html")
+        opened = self.client.get(reverse("admin:data_file", args=["Avina_startup_master_plan.html"]))
         plan = b"".join(opened.streaming_content).decode()
         self.assertEqual(opened["Content-Type"], "text/html; charset=utf-8")
         self.assertIn("برنامه اصلی استارتاپ", plan)

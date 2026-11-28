@@ -5,7 +5,7 @@ from django.urls import include, path, register_converter
 from config.converters import UnicodeSlugConverter
 
 from clients.views import (
-    HamzabanLoginView,
+    AvinaLoginView,
     data_file,
     data_index,
     favicon,
@@ -51,7 +51,7 @@ urlpatterns = [
     path("licenses/<int:pk>/", license_file, name="therapist_license"),
     path("api/", include("therapy.api_urls")),
     path("admin/", admin.site.urls),
-    path("accounts/login/", HamzabanLoginView.as_view(), name="login"),
+    path("accounts/login/", AvinaLoginView.as_view(), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("ref/<str:code>/", referral_landing, name="affiliate_ref"),
     path("affiliate/", affiliate_page, name="affiliate_page"),
