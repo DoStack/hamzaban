@@ -58,7 +58,7 @@ class MoneyFormField(forms.DecimalField):
 
 
 def install_admin_money():
-    if getattr(models.DecimalField, "_hamzaban_money", False):
+    if getattr(models.DecimalField, "_avina_money", False):
         return
     original = models.DecimalField.formfield
 
@@ -69,7 +69,7 @@ def install_admin_money():
         return original(self, **kwargs)
 
     models.DecimalField.formfield = formfield
-    models.DecimalField._hamzaban_money = True
+    models.DecimalField._avina_money = True
 
     from django.contrib.admin import helpers as admin_helpers
     from django.contrib.admin import utils as admin_utils

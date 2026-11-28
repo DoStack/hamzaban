@@ -252,10 +252,10 @@ function HoursSkeleton() {
 function toast(message, kind = "ok", persist = false) {
   if (!message) return;
   if (persist) {
-    sessionStorage.setItem("hamzaban-toast", JSON.stringify({ message, kind }));
+    sessionStorage.setItem("avina-toast", JSON.stringify({ message, kind }));
     return;
   }
-  window.dispatchEvent(new CustomEvent("hamzaban-toast", { detail: { id: `${Date.now()}-${Math.random()}`, message, kind } }));
+  window.dispatchEvent(new CustomEvent("avina-toast", { detail: { id: `${Date.now()}-${Math.random()}`, message, kind } }));
 }
 
 function ToastStack() {
@@ -266,16 +266,16 @@ function ToastStack() {
       window.setTimeout(() => setItems((list) => list.filter((entry) => entry.id !== item.id)), 4200);
     };
     const onToast = (event) => show(event.detail);
-    window.addEventListener("hamzaban-toast", onToast);
-    const saved = sessionStorage.getItem("hamzaban-toast");
+    window.addEventListener("avina-toast", onToast);
+    const saved = sessionStorage.getItem("avina-toast");
     if (saved) {
-      sessionStorage.removeItem("hamzaban-toast");
+      sessionStorage.removeItem("avina-toast");
       try {
         const item = JSON.parse(saved);
         show({ id: "saved", ...item });
       } catch (_) {}
     }
-    return () => window.removeEventListener("hamzaban-toast", onToast);
+    return () => window.removeEventListener("avina-toast", onToast);
   }, []);
   if (!items.length) return null;
   return (
@@ -841,7 +841,7 @@ function Home() {
         <div className="landing-wrap hero__inner">
           <p className="eyebrow">تراپی، از همین‌جا</p>
           <h1>درمانگر مناسب خود را پیدا کنید</h1>
-          <p className="hero__lead">هم‌زبان فهرست درمانگرها و زمان‌های آزادشان را نشان می‌دهد تا مسیر جلسه را ساده‌تر ببینید.</p>
+          <p className="hero__lead">آوینا فهرست درمانگرها و زمان‌های آزادشان را نشان می‌دهد تا مسیر جلسه را ساده‌تر ببینید.</p>
           <div className="hero__actions">
             <a className="primary-button" href="/therapists/">دیدن درمانگرها</a>
             <a className="secondary-button" href="/accounts/register/">ساخت حساب</a>
@@ -852,8 +852,8 @@ function Home() {
         <div className="landing-wrap about-layout">
           <div>
             <p className="eyebrow">آشنایی</p>
-            <h2>هم‌زبان چیست؟</h2>
-            <p className="muted">هم‌زبان یک وب‌سایت برای مراجع و درمانگر است. مسیر اول تراپی است. مراجع درمانگر تأییدشده را می‌بیند و مبلغ جلسه را با کیف پول می‌پردازد.</p>
+            <h2>آوینا چیست؟</h2>
+            <p className="muted">آوینا یک وب‌سایت برای مراجع و درمانگر است. مسیر اول تراپی است. مراجع درمانگر تأییدشده را می‌بیند و مبلغ جلسه را با کیف پول می‌پردازد.</p>
           </div>
           <ul className="about-points">
             <li><strong>پیدا کردن درمانگر</strong><span>نام، تخصص یا رویکرد را جستجو کنید.</span></li>
@@ -1283,7 +1283,7 @@ function ReserveDialog({ open, onClose, data, slug, initialSlotId = "", mode = "
         {step === "success" && chosen.length ? (
           <div className="reserve-success">
             <Icon name="check_circle" />
-            <p>{pay?.message || "مبلغ به کیف هم‌زبان پرداخت شد و جلسه رزرو شد."}</p>
+            <p>{pay?.message || "مبلغ به کیف آوینا پرداخت شد و جلسه رزرو شد."}</p>
             <p className="muted">{summary}</p>
             <a className="primary-button" href="/profile/wallet/">دیدن کیف پول</a>
           </div>
@@ -1421,13 +1421,13 @@ function Login() {
           <ol className="install-steps">
             <li>این صفحه را در مرورگر گوشی باز کنید. در آیفون Safari و در اندروید Chrome را استفاده کنید.</li>
             <li>منوی مرورگر را باز کنید. در Chrome «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را بزنید. در Safari دکمهٔ اشتراک و سپس «افزودن به صفحهٔ اصلی» را بزنید.</li>
-            <li>آیکن هم‌زبان را از صفحهٔ اصلی باز کنید و با فرم زیر وارد شوید.</li>
+            <li>آیکن آوینا را از صفحهٔ اصلی باز کنید و با فرم زیر وارد شوید.</li>
           </ol>
         </>
       ) : (
         <>
           <p className="eyebrow">خوش آمدید</p>
-          <h1>ورود به هم‌زبان</h1>
+          <h1>ورود به آوینا</h1>
           <p className="muted">برای دیدن پروفایل، وارد حساب خود شوید.</p>
         </>
       )}
@@ -1494,7 +1494,7 @@ function TherapistLanding() {
       <section className="hero">
         <div className="landing-wrap">
           <p className="eyebrow">برای درمانگرها</p>
-          <h1>پنل درمانگر هم‌زبان</h1>
+          <h1>پنل درمانگر آوینا</h1>
           <p className="hero__lead">ساعت‌ها، جلسه‌ها، رسیدها و مراجعان در یک حساب.</p>
           <div className="hero__actions">
             <a className="primary-button" href="/therapist/register/">ثبت‌نام درمانگر</a>
@@ -2689,8 +2689,8 @@ function AffiliatePage() {
         <div className="landing-wrap affiliate-hero__grid">
           <div>
             <p className="eyebrow">همکاری در معرفی</p>
-            <h1>همزبان را معرفی کنید، درآمد مستمر داشته باشید</h1>
-            <p className="hero__lead">با معرفی همزبان به دیگران، از هر جلسه واجد شرایط آن‌ها سهم دریافت کنید.</p>
+            <h1>آوینا را معرفی کنید، درآمد مستمر داشته باشید</h1>
+            <p className="hero__lead">با معرفی آوینا به دیگران، از هر جلسه واجد شرایط آن‌ها سهم دریافت کنید.</p>
             <Alert>{offer.error}</Alert>
             {offer.loading ? <p className="muted">در حال خواندن تنظیم همکاری…</p> : null}
             {rules ? (
@@ -2728,7 +2728,7 @@ function AffiliatePage() {
           <p className="eyebrow">سه قدم</p>
           <h2>چطور درآمد کسب کنیم؟</h2>
           <ol className="affiliate-steps">
-            <li><span>۱</span><Icon name="person_add" /><h3>ثبت‌نام</h3><p>در همزبان ثبت‌نام کنید و لینک معرفی اختصاصی خود را دریافت کنید.</p></li>
+            <li><span>۱</span><Icon name="person_add" /><h3>ثبت‌نام</h3><p>در آوینا ثبت‌نام کنید و لینک معرفی اختصاصی خود را دریافت کنید.</p></li>
             <li><span>۲</span><Icon name="share" /><h3>معرفی دوستان</h3><p>لینک اختصاصی خود را با دیگران به اشتراک بگذارید.</p></li>
             <li><span>۳</span><Icon name="savings" /><h3>کسب درآمد</h3><p>از هر جلسه تکمیل‌شده و پرداخت‌شده افراد معرفی‌شده، پاداش دریافت کنید.</p></li>
           </ol>
@@ -2738,10 +2738,10 @@ function AffiliatePage() {
       <section className="landing-section landing-section--soft">
         <div className="landing-wrap">
           <p className="eyebrow">دلیل همکاری</p>
-          <h2>چرا همکاری با همزبان؟</h2>
+          <h2>چرا همکاری با آوینا؟</h2>
           <div className="affiliate-benefits">
             <article><Icon name="autorenew" /><h3>درآمد تکرارشونده</h3><p>به‌جای دریافت پاداش فقط برای جلسه اول، از هر جلسه واجد شرایط سهم دریافت کنید.</p></article>
-            <article><Icon name="all_inclusive" /><h3>معرفی نامحدود</h3><p>بدون محدودیت در تعداد افرادی که به همزبان معرفی می‌کنید.</p></article>
+            <article><Icon name="all_inclusive" /><h3>معرفی نامحدود</h3><p>بدون محدودیت در تعداد افرادی که به آوینا معرفی می‌کنید.</p></article>
             <article><Icon name="lock" /><h3>حفظ حریم خصوصی</h3><p>اطلاعات درمانی و جزئیات جلسات کاربران کاملاً محرمانه باقی می‌ماند.</p></article>
             <article><Icon name="monitoring" /><h3>گزارش شفاف درآمد</h3><p>پاداش‌های ثبت‌شده و وضعیت درآمد خود را در همین صفحه، بعد از ورود، مشاهده کنید.</p></article>
           </div>
@@ -2787,8 +2787,8 @@ function AffiliatePage() {
       <section className="affiliate-final">
         <div className="landing-wrap">
           <h2>آماده شروع همکاری هستید؟</h2>
-          <p>همین امروز لینک اختصاصی معرفی خود را دریافت کنید و از معرفی همزبان درآمد داشته باشید.</p>
-          <a className="primary-button" href={joinHref}>شروع همکاری با همزبان</a>
+          <p>همین امروز لینک اختصاصی معرفی خود را دریافت کنید و از معرفی آوینا درآمد داشته باشید.</p>
+          <a className="primary-button" href={joinHref}>شروع همکاری با آوینا</a>
         </div>
       </section>
     </>
@@ -2801,20 +2801,20 @@ function App() {
   const route = pathname.endsWith("/") ? pathname : `${pathname}/`;
   useEffect(() => {
     const titles = {
-      "/": "هم‌زبان | درمانگر مناسب خود را پیدا کنید",
-      "/affiliate/": "همکاری در معرفی | هم‌زبان",
-      "/profile/": "پروفایل مراجع | هم‌زبان",
-      "/profile/affiliate/": "همکاری در معرفی | هم‌زبان",
-      "/therapist/affiliate/": "همکاری در معرفی | هم‌زبان",
-      "/profile/wallet/": "کیف پول | هم‌زبان",
-      "/profile/payments/": "کیف پول | هم‌زبان",
-      "/profile/bank/": "حساب کاربری | هم‌زبان",
-      "/therapist/wallet/": "کیف پول درمانگر | هم‌زبان",
-      "/therapist/bank/": "حساب کاربری | هم‌زبان",
-      "/therapist/income/": "کیف پول درمانگر | هم‌زبان",
-      "/therapist/home/": "امروز | هم‌زبان",
+      "/": "آوینا | درمانگر مناسب خود را پیدا کنید",
+      "/affiliate/": "همکاری در معرفی | آوینا",
+      "/profile/": "پروفایل مراجع | آوینا",
+      "/profile/affiliate/": "همکاری در معرفی | آوینا",
+      "/therapist/affiliate/": "همکاری در معرفی | آوینا",
+      "/profile/wallet/": "کیف پول | آوینا",
+      "/profile/payments/": "کیف پول | آوینا",
+      "/profile/bank/": "حساب کاربری | آوینا",
+      "/therapist/wallet/": "کیف پول درمانگر | آوینا",
+      "/therapist/bank/": "حساب کاربری | آوینا",
+      "/therapist/income/": "کیف پول درمانگر | آوینا",
+      "/therapist/home/": "امروز | آوینا",
     };
-    document.title = titles[route] || "هم‌زبان";
+    document.title = titles[route] || "آوینا";
   }, [route]);
   let match;
   let page = <p className="empty-state">این صفحه پیدا نشد.</p>;

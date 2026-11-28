@@ -133,8 +133,8 @@ class WalletAdmin(ModelAdmin):
             return [{"currency": labels.get(code, code), **amounts} for code, amounts in bucket.items()]
 
         sections = [
-            ("بدهی به کاربران", "موجودی کیف مراجع، درمانگر و کلینیک. این مبلغ درآمد هم‌زبان نیست.", rows(report["user_liabilities"])),
-            ("درآمد هم‌زبان", "فقط وقتی یک قاعدهٔ تجاری مبلغ را صریحاً به هم‌زبان اختصاص دهد پر می‌شود.", rows(report["platform_revenue"])),
+            ("بدهی به کاربران", "موجودی کیف مراجع، درمانگر و کلینیک. این مبلغ درآمد آوینا نیست.", rows(report["user_liabilities"])),
+            ("درآمد آوینا", "فقط وقتی یک قاعدهٔ تجاری مبلغ را صریحاً به آوینا اختصاص دهد پر می‌شود.", rows(report["platform_revenue"])),
             ("وجوه هنوز کسب‌نشده", "پول دریافت‌شده که هنوز درآمد شناخته نشده است.", rows(report["unearned"])),
             ("تسویهٔ دریافتی", "طرف مقابل واریزهای تأییدشده.", rows(report["external_clearing"])),
             ("تسویهٔ پرداخت", "طرف مقابل برداشت‌های پرداخت‌شده.", rows(report["payout_clearing"])),

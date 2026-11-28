@@ -24,14 +24,14 @@ def data_directory():
     return Path(settings.BASE_DIR) / "data"
 
 
-PROJECT_NAMES = {"hamzaban": "هم‌زبان"}
+PROJECT_NAMES = {"hamzaban": "آوینا"}
 DOCUMENT_NAMES = {
-    "Hamzaban_roadmap_v1.html": "نقشه راه",
-    "Hamzaban_startup_master_plan.html": "برنامه اصلی",
+    "Avina_roadmap_v1.html": "نقشه راه",
+    "Avina_startup_master_plan.html": "برنامه اصلی",
 }
 PINNED_SECTIONS = (
-    ("هم‌زبان", ("Hamzaban_roadmap_v1.html",)),
-    ("برنامه استارتاپ", ("Hamzaban_startup_master_plan.html",)),
+    ("آوینا", ("Avina_roadmap_v1.html",)),
+    ("برنامه استارتاپ", ("Avina_startup_master_plan.html",)),
 )
 _TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 _PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
@@ -130,8 +130,8 @@ def affiliate_page(request):
     return render_spa(
         request,
         "site",
-        page_title="همکاری در معرفی | هم‌زبان",
-        page_description="با معرفی هم‌زبان، از هر جلسه واجد شرایط سهم بگیرید. مقدار پورسانت همان تنظیم فعلی سیستم است.",
+        page_title="همکاری در معرفی | آوینا",
+        page_description="با معرفی آوینا، از هر جلسه واجد شرایط سهم بگیرید. مقدار پورسانت همان تنظیم فعلی سیستم است.",
     )
 
 
@@ -238,7 +238,7 @@ def data_file(request, name):
     return FileResponse(path.open("rb"), content_type=content_type or "application/octet-stream")
 
 
-class HamzabanLoginView(auth_views.LoginView):
+class AvinaLoginView(auth_views.LoginView):
     template_name = "registration/login.html"
 
     def get(self, request, *args, **kwargs):

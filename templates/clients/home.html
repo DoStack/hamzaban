@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}هم‌زبان | درمانگر مناسب خود را پیدا کنید{% endblock %}
+{% block title %}آوینا | درمانگر مناسب خود را پیدا کنید{% endblock %}
 {% block main_class %}landing{% endblock %}
 
 {% block content %}
@@ -8,7 +8,7 @@
     <div class="landing-wrap hero__inner">
         <p class="eyebrow">تراپی، از همین‌جا</p>
         <h1 id="hero-heading">درمانگر مناسب خود را پیدا کنید</h1>
-        <p class="hero__lead">هم‌زبان فهرست درمانگرها و زمان‌های آزادشان را نشان می‌دهد تا مسیر جلسه را ساده‌تر ببینید.</p>
+        <p class="hero__lead">آوینا فهرست درمانگرها و زمان‌های آزادشان را نشان می‌دهد تا مسیر جلسه را ساده‌تر ببینید.</p>
         <div class="hero__actions">
             <a class="primary-button" href="{% url 'therapist_list' %}">دیدن درمانگرها</a>
             {% if not request.user.is_authenticated %}
@@ -22,8 +22,8 @@
     <div class="landing-wrap about-layout">
         <div>
             <p class="eyebrow">آشنایی</p>
-            <h2 id="about-heading">هم‌زبان چیست؟</h2>
-            <p class="muted">هم‌زبان یک وب‌سایت برای مراجع و درمانگر است. مسیر اول تراپی است. مراجع درمانگر تأییدشده را می‌بیند و با رسید آفلاین وقت می‌گیرد.</p>
+            <h2 id="about-heading">آوینا چیست؟</h2>
+            <p class="muted">آوینا یک وب‌سایت برای مراجع و درمانگر است. مسیر اول تراپی است. مراجع درمانگر تأییدشده را می‌بیند و با رسید آفلاین وقت می‌گیرد.</p>
         </div>
         <ul class="about-points">
             <li><strong>پیدا کردن درمانگر</strong><span>نام، تخصص یا رویکرد را جستجو کنید.</span></li>

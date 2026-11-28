@@ -1,10 +1,10 @@
-# Hamzaban startup master plan
+# Avina startup master plan
 
 The living plan is a single HTML file:
 
-`data/Hamzaban_startup_master_plan.html`
+`data/Avina_startup_master_plan.html`
 
-Staff can open it from the admin data page, in the **برنامه استارتاپ** section: `/admin/data/Hamzaban_startup_master_plan.html`. It also opens directly in a browser. No server and no network call are required.
+Staff can open it from the admin data page, in the **برنامه استارتاپ** section: `/admin/data/Avina_startup_master_plan.html`. It also opens directly in a browser. No server and no network call are required.
 
 ## Edit
 

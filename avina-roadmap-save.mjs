@@ -4,7 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
-const file = path.join(dir, "Hamzaban_roadmap_v1.html");
+const file = path.join(dir, "Avina_roadmap_v1.html");
 const port = 47321;
 const phases = ["now", "next", "later", "closed"];
 const enName = { now: "Now", next: "Next", later: "Later", closed: "Closed" };
@@ -142,9 +142,9 @@ function applyOrder(html, boards) {
 let writing = Promise.resolve();
 
 function stampHtml(html) {
-  const tag = `<meta name="hamzaban-saved" content="${Date.now()}" />`;
-  if (/<meta name="hamzaban-saved" content="\d+" \/>/.test(html)) {
-    return html.replace(/<meta name="hamzaban-saved" content="\d+" \/>/, tag);
+  const tag = `<meta name="avina-saved" content="${Date.now()}" />`;
+  if (/<meta name="avina-saved" content="\d+" \/>/.test(html)) {
+    return html.replace(/<meta name="avina-saved" content="\d+" \/>/, tag);
   }
   return html.replace("<head>", "<head>\n  " + tag);
 }
@@ -183,9 +183,9 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === "GET") {
     const url = new URL(req.url, "http://127.0.0.1");
-    const name = decodeURIComponent(url.pathname === "/" ? "/Hamzaban_roadmap_v1.html" : url.pathname);
+    const name = decodeURIComponent(url.pathname === "/" ? "/Avina_roadmap_v1.html" : url.pathname);
     const target = path.resolve(dir, "." + name);
-    if (!target.startsWith(dir + path.sep) && target !== path.join(dir, "Hamzaban_roadmap_v1.html")) {
+    if (!target.startsWith(dir + path.sep) && target !== path.join(dir, "Avina_roadmap_v1.html")) {
       send(res, 404, JSON.stringify({ ok: false }));
       return;
     }

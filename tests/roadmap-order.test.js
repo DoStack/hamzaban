@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { applyOrder } from "../hamzaban-roadmap-save.mjs";
+import { applyOrder } from "../avina-roadmap-save.mjs";
 
-const html = readFileSync(new URL("../data/Hamzaban_roadmap_v1.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../data/Avina_roadmap_v1.html", import.meta.url), "utf8");
 
 function orderOf(source, board) {
   const start = source.indexOf(`data-board="${board}"`);

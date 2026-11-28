@@ -14,10 +14,10 @@ from therapy.services import replace_cells
 
 
 class Command(BaseCommand):
-    help = "Import public therapist profiles from a Hamzaban directory."
+    help = "Import public therapist profiles from an Avina directory."
 
     def add_arguments(self, parser):
-        parser.add_argument("--base", default="https://hamzaban.bigde.li")
+        parser.add_argument("--base", default="https://avinatalk.com")
 
     def handle(self, *args, **options):
         base = options["base"].rstrip("/")

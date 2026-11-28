@@ -30,7 +30,7 @@ def install_admin_dates():
     from unfold import utils as unfold_utils
     from unfold.templatetags import unfold_list
 
-    if getattr(unfold_utils, "_hamzaban_dates", False):
+    if getattr(unfold_utils, "_avina_dates", False):
         return
 
     def wrap_field(original):
@@ -57,4 +57,4 @@ def install_admin_dates():
     unfold_utils.display_for_value = unfold_list.display_for_value = unfold_value
     admin_utils.display_for_field = admin_list.display_for_field = admin_helpers.display_for_field = admin_field
     admin_utils.display_for_value = admin_list.display_for_value = admin_value
-    unfold_utils._hamzaban_dates = True
+    unfold_utils._avina_dates = True

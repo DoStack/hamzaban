@@ -11,7 +11,7 @@ class Wallet(models.Model):
         CLIENT = "CLIENT", "مراجع"
         THERAPIST = "THERAPIST", "درمانگر"
         CLINIC = "CLINIC", "کلینیک"
-        PLATFORM = "PLATFORM", "هم‌زبان"
+        PLATFORM = "PLATFORM", "آوینا"
         SYSTEM = "SYSTEM", "سامانه"
 
     class Kind(models.TextChoices):
