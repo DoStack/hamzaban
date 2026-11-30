@@ -18,6 +18,9 @@ from accounting.providers import PaymentUnavailable, ipg_is_on, start_ipg
 from clients.catalog import FAQS, STATS, THERAPIST_FAQS, THERAPIST_STATS, THERAPIST_STEPS
 from clients.forms import ClientRegistrationForm
 from clients.views import account_home
+from meetbot.access import active_care_pairs
+from meetbot.api import recording_payload
+from meetbot.services import set_consent
 from therapy.access import is_therapist
 from therapy.calendar import MONTHS, WEEKDAY_NAMES, format_jalali, gregorian_to_jalali, month_bounds, month_weeks, shift_month
 from therapy.choices import SLOT_MINUTES
@@ -389,7 +392,7 @@ def book_api(request, slug, slot_id):
         if not form.is_valid():
             return _form_fail(form)
         try:
-            book_slot(
+            booking = book_slot(
                 slot,
                 request.user,
                 form.cleaned_data["amount"],
@@ -399,6 +402,7 @@ def book_api(request, slug, slot_id):
             )
         except SlotTaken as exc:
             return _fail(str(exc) or "این وقت همین حالا گرفته شد. وقت دیگری را انتخاب کنید.", 409)
+    _store_recording_consent(request, [booking])
     return _ok(next=reverse("client_payments"), message="رسید ثبت شد و درمانگر آن را می‌بیند.")
 
 
@@ -444,12 +448,22 @@ def _book_paid(request, book):
             for booking in bookings:
                 hold_session_payment(request.user, booking)
                 confirm_wallet_booking(booking)
+            _store_recording_consent(request, bookings)
     except AccountingError as exc:
         message = "موجودی کیف کافی نیست. اول کیف پول را شارژ کنید." if "کافی نیست" in str(exc) else str(exc)
         return _fail(message)
     except SlotTaken as exc:
         return _fail(str(exc) or "این وقت همین حالا گرفته شد. وقت دیگری را انتخاب کنید.", 409)
     return _ok(next=reverse("client_wallet"), message="مبلغ به کیف آوینا پرداخت شد و جلسه رزرو شد.")
+
+
+def _store_recording_consent(request, bookings):
+    """Booking forms may carry recording_consent; store it as the client's consent."""
+    raw = str(request.POST.get("recording_consent") or "").strip().lower()
+    if raw not in {"1", "true", "on", "yes"}:
+        return
+    for booking in bookings:
+        set_consent(booking, request.user, True)
 
 
 def _booking_profile(request, slug):
@@ -487,7 +501,7 @@ def book_many_api(request, slug):
         if not form.is_valid():
             return _form_fail(form)
         try:
-            book_slots(
+            bookings = book_slots(
                 slots,
                 request.user,
                 form.cleaned_data["amount"],
@@ -497,6 +511,7 @@ def book_many_api(request, slug):
             )
         except SlotTaken as exc:
             return _fail(str(exc) or "یکی از وقت‌ها همین حالا گرفته شد.", 409)
+    _store_recording_consent(request, bookings)
     return _ok(next=reverse("client_payments"), message="رسید جلسه‌ها ثبت شد و درمانگر آن را می‌بیند.")
 
 
@@ -546,7 +561,7 @@ def book_weekly_api(request, slug, slot_id):
         if not form.is_valid():
             return _form_fail(form)
         try:
-            book_weekly(
+            bookings = book_weekly(
                 profile,
                 anchor,
                 count,
@@ -559,6 +574,7 @@ def book_weekly_api(request, slug, slot_id):
             )
         except SlotTaken as exc:
             return _fail(str(exc) or "یکی از هفته‌ها همین حالا گرفته شد.", 409)
+    _store_recording_consent(request, bookings)
     return _ok(next=reverse("client_payments"), message="رزرو هفتگی ثبت شد و درمانگر آن را می‌بیند.")
 
 
@@ -602,6 +618,9 @@ def _client_calendar(user, year, month):
         "prev": {"year": prev_year, "month": prev_month},
         "next": {"year": next_year, "month": next_month},
     }
+
+
+RECORDING_RELATED = ("therapist", "client", "receipt", "recording_policy", "session_record")
 
 
 def _booking_row(booking, zone_name, now):
@@ -648,11 +667,24 @@ def client_sessions_api(request):
         except CancelError as exc:
             return _fail(str(exc))
         return _ok(message="جلسه لغو شد.")
-    bookings = list(Booking.objects.filter(client=request.user).select_related("therapist").order_by("-starts_at")[:40])
+    bookings = list(
+        Booking.objects.filter(client=request.user)
+        .select_related(*RECORDING_RELATED)
+        .prefetch_related("bot_sessions")
+        .order_by("-starts_at")[:40]
+    )
     now = timezone.now()
+    care = active_care_pairs(bookings)
+    rows = []
+    for item in bookings:
+        row = _booking_row(item, settings.TIME_ZONE, now)
+        row["recording"] = recording_payload(item, request.user, now, care)
+        row["therapist_id"] = item.therapist_id
+        row["care_active"] = (item.therapist_id, item.client_id) in care
+        rows.append(row)
     return _ok(
         calendar=_client_calendar(request.user, request.GET.get("year"), request.GET.get("month")),
-        bookings=[_booking_row(item, settings.TIME_ZONE, now) for item in bookings],
+        bookings=rows,
     )
 
 
@@ -908,9 +940,18 @@ def therapist_crm_api(request, user_id):
             return _form_fail(form)
         form.save()
         return _ok(message="پرونده ذخیره شد.")
-    sessions = profile.bookings.filter(client_id=user_id).order_by("-starts_at")[:12]
+    sessions = list(
+        profile.bookings.filter(client_id=user_id)
+        .select_related("recording_policy", "session_record")
+        .prefetch_related("bot_sessions")
+        .order_by("-starts_at")[:12]
+    )
     moods = MoodLog.objects.filter(client_id=user_id).order_by("-logged_on")[:14]
+    now = timezone.now()
+    care_active = link.ended_at is None
+    care = {(profile.pk, link.client_id)} if care_active else set()
     return _ok(
+        care_active=care_active,
         client={"id": link.client_id, "name": _person(link.client)},
         record={"notes": record.notes, "mind_map": record.mind_map, "reports": record.reports, "pre_session_summary": record.pre_session_summary},
         sessions=[
@@ -920,6 +961,7 @@ def therapist_crm_api(request, user_id):
                 "time": _when(item.starts_at, profile.timezone)[1],
                 "status": item.status.lower(),
                 "status_label": item.get_status_display(),
+                "recording": recording_payload(item, request.user, now, care),
             }
             for item in sessions
         ],
@@ -1115,11 +1157,15 @@ def therapist_sessions_api(request):
             booking.save(update_fields=["meet_url", "summary"])
             return _ok(message="جلسه به‌روز شد.")
         return _fail("این کار شناخته نشد.")
-    bookings = list(profile.bookings.select_related("client", "receipt").order_by("starts_at"))
+    bookings = list(
+        profile.bookings.select_related(*RECORDING_RELATED).prefetch_related("bot_sessions").order_by("starts_at")
+    )
     now = timezone.now()
+    care = active_care_pairs(bookings)
     rows = []
     for booking in bookings:
         row = _booking_row(booking, profile.timezone, now)
+        row["recording"] = recording_payload(booking, request.user, now, care)
         row["name"] = _person(booking.client)
         row["upcoming"] = booking.starts_at >= now
         rows.append(row)

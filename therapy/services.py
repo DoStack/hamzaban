@@ -218,6 +218,10 @@ def booking_weeks(profile, now=None):
 
 def ensure_link(therapist, client):
     link, _created = ClientLink.objects.get_or_create(therapist=therapist, client=client)
+    if link.ended_at is not None:
+        # A new booking with the same therapist starts the care relationship again.
+        link.ended_at = None
+        link.save(update_fields=["ended_at"])
     ClientRecord.objects.get_or_create(link=link)
     return link
 

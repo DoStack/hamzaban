@@ -312,6 +312,142 @@ function Badge({ status, children }) {
   return <span className={`badge badge--${status}`}>{children}</span>;
 }
 
+const HAMYAR_ACTIVE = ["QUEUED", "JOINING", "WAITING", "RECORDING"];
+
+function consentText(value) {
+  return value ? "دارد" : "ندارد";
+}
+
+function RecordingBlock({ booking, onChange }) {
+  const rec = booking.recording;
+  const [busy, setBusy] = useState("");
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+  const bot = rec?.bot;
+  const active = Boolean(bot && HAMYAR_ACTIVE.includes(bot.status)) || Boolean(rec?.can_remove);
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = window.setInterval(() => changeRef.current?.(), 10000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  const record = rec?.visible ? rec.record : null;
+  const recordId = record?.id;
+  useEffect(() => {
+    setDetail(null);
+    setOpen(false);
+  }, [recordId]);
+  if (!rec?.available) return null;
+  async function call(kind, path, body, fallback) {
+    setBusy(kind);
+    try {
+      const result = await api(path, { method: "POST", body: body || {} });
+      if (result.message) toast(result.message);
+      changeRef.current?.();
+    } catch (err) {
+      toast(err.data?.message || fallback, "error");
+    } finally {
+      setBusy("");
+    }
+  }
+  async function toggleDetail() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (detail || !recordId) return;
+    setDetailLoading(true);
+    try {
+      const result = await api(record.url || `/api/meetbot/records/${recordId}/`);
+      setDetail(result.record);
+    } catch (err) {
+      setOpen(false);
+      toast(err.data?.message || "متن و صدای جلسه بارگیری نشد.", "error");
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+  const preparing = record && (record.status === "PENDING" || record.status === "PROCESSING");
+  const transcript = detail?.transcript || detail?.captions || "";
+  const segments = (detail?.segments || []).filter((item) => item.audio_url);
+  return (
+    <section className="hamyar-block" aria-label="ضبط با همیار">
+      <div className="record-card__row">
+        <strong className="hamyar-block__title"><Icon name="mic" />همیار</strong>
+        {bot ? <Badge status={`hamyar-${String(bot.status).toLowerCase()}`}>{bot.status_label}</Badge> : null}
+      </div>
+      <label className="hamyar-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={Boolean(rec.my_consent)}
+          disabled={busy === "consent"}
+          onChange={(event) => call("consent", `/api/meetbot/bookings/${booking.id}/consent/`, { consent: event.target.checked }, "رضایت ضبط ذخیره نشد.")}
+        />
+        <span>ضبط با همیار را می‌پذیرم</span>
+      </label>
+      <p className="muted hamyar-consents">رضایت مراجع: {consentText(rec.client_consent)} · رضایت درمانگر: {consentText(rec.therapist_consent)}</p>
+      {rec.can_invite || rec.can_remove ? (
+        <div className="button-row">
+          {rec.can_invite ? <button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => call("start", `/api/meetbot/bookings/${booking.id}/start/`, null, "دعوت همیار انجام نشد.")}>{busy === "start" ? "در حال دعوت…" : "دعوت همیار"}</button> : null}
+          {rec.can_remove ? <button className="danger-button" type="button" disabled={Boolean(busy)} onClick={() => call("stop", `/api/meetbot/bookings/${booking.id}/stop/`, null, "بیرون کردن همیار انجام نشد.")}>{busy === "stop" ? "در حال بیرون کردن…" : "بیرون کردن همیار"}</button> : null}
+        </div>
+      ) : null}
+      {record ? (
+        <div className="hamyar-record">
+          <div className="record-card__row">
+            <span>متن و خلاصهٔ جلسه</span>
+            <Badge status={`rec-${String(record.status).toLowerCase()}`}>{record.status_label}</Badge>
+          </div>
+          {preparing ? <p className="muted">در حال آماده‌سازی متن و خلاصه…</p> : null}
+          {record.summary ? <p className="hamyar-text">{record.summary}</p> : null}
+          {record.status === "READY" ? (
+            <button className="secondary-button" type="button" aria-expanded={open} onClick={toggleDetail}>{open ? "بستن متن کامل و صدا" : "نمایش متن کامل و صدا"}</button>
+          ) : null}
+          {open && detailLoading ? <CardSkeleton lines={3} /> : null}
+          {open && detail ? (
+            <>
+              {transcript ? <div className="hamyar-transcript" tabIndex={0}>{transcript}</div> : <p className="muted">متن جلسه در دسترس نیست.</p>}
+              {segments.map((item) => <audio key={item.id} controls preload="none" src={item.audio_url} />)}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function EndCare({ body, onDone, label = "پایان همکاری" }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function confirm() {
+    setBusy(true);
+    try {
+      const result = await api("/api/meetbot/care/end/", { method: "POST", body });
+      toast(result.message || "همکاری پایان یافت.");
+      setAsking(false);
+      onDone?.();
+    } catch (err) {
+      toast(err.data?.message || "پایان همکاری انجام نشد.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!asking) return <button className="danger-button" type="button" onClick={() => setAsking(true)}>{label}</button>;
+  return (
+    <div className="end-care" role="group" aria-label="تأیید پایان همکاری">
+      <p>مطمئنید؟ دسترسی درمانگر به ضبط‌ها بسته می‌شود</p>
+      <div className="button-row">
+        <button className="danger-button" type="button" disabled={busy} onClick={confirm}>{busy ? "در حال ثبت…" : "بله، پایان همکاری"}</button>
+        <button className="secondary-button" type="button" disabled={busy} onClick={() => setAsking(false)}>انصراف</button>
+      </div>
+    </div>
+  );
+}
+
 const MeContext = createContext({ loading: true, error: "", data: null });
 
 function MeProvider({ children }) {
@@ -990,6 +1126,11 @@ function Checkout({ pay, busy, chargeMessage, onPay, onCharge, onGateway }) {
         <form className="stack" onSubmit={onPay}>
           <label htmlFor="note">توضیح برای درمانگر</label>
           <textarea id="note" name="note" rows="3" maxLength={1000} placeholder="موضوع جلسه یا نکته‌ای که درمانگر باید بداند" />
+          <label className="hamyar-switch" htmlFor="recording_consent">
+            <input id="recording_consent" name="recording_consent" type="checkbox" value="1" aria-describedby="recording_consent_help" />
+            <span>ضبط جلسه با همیار (منشی جلسه) را می‌پذیرم</span>
+          </label>
+          <p className="field-help" id="recording_consent_help">همیار فقط وقتی ضبط می‌کند که درمانگر هم موافق باشد؛ هر زمان می‌توانید آن را بیرون کنید.</p>
           <button className="primary-button" type="submit" disabled={busy}>{busy ? "در حال پرداخت…" : "پرداخت با کیف پول"}</button>
         </form>
       )}
@@ -2023,7 +2164,7 @@ function ClientSessions() {
   const month = params.get("month") || "";
   const openList = params.get("view") === "list" || (params.get("view") !== "calendar" && window.location.hash.startsWith("#booking-"));
   const view = openList ? "list" : "calendar";
-  const { loading, error, data } = useFetch(`/api/client/sessions/?year=${year}&month=${month}`);
+  const { loading, error, data, reload } = useFetch(`/api/client/sessions/?year=${year}&month=${month}`);
   function pageHref(nextView, nextYear = year, nextMonth = month) {
     const upcoming = new URLSearchParams();
     if (nextView === "list") upcoming.set("view", "list");
@@ -2032,6 +2173,12 @@ function ClientSessions() {
     const text = upcoming.toString();
     return `/profile/sessions/${text ? `?${text}` : ""}`;
   }
+  const careTherapists = [];
+  (data?.bookings || []).forEach((item) => {
+    if (item.care_active && item.therapist_id && !careTherapists.some((row) => row.id === item.therapist_id)) {
+      careTherapists.push({ id: item.therapist_id, name: item.therapist });
+    }
+  });
   async function cancel(id) {
     try {
       const result = await api("/api/client/sessions/", { method: "POST", body: { booking: id } });
@@ -2096,10 +2243,24 @@ function ClientSessions() {
                   </div>
                 ) : null}
                 {item.can_cancel ? <button className="danger-button" type="button" onClick={() => cancel(item.id)}>لغو جلسه</button> : null}
+                {item.recording?.available ? <RecordingBlock booking={item} onChange={reload} /> : null}
               </article>
             ))}
           </div>
         ) : <p className="empty-state">هنوز جلسه‌ای ندارید.</p>
+      ) : null}
+      {careTherapists.length ? (
+        <>
+          <h2>همکاری با درمانگر</h2>
+          <div className="panel-grid">
+            {careTherapists.map((row) => (
+              <article className="record-card" key={row.id}>
+                <div className="record-card__row"><strong>{row.name}</strong></div>
+                <EndCare body={{ therapist: row.id }} onDone={reload} />
+              </article>
+            ))}
+          </div>
+        </>
       ) : null}
     </ClientShell>
   );
@@ -2235,7 +2396,7 @@ function AddStudent() {
 }
 
 function Crm({ userId }) {
-  const { loading, error, data } = useFetch(`/api/therapist/students/${userId}/`);
+  const { loading, error, data, reload } = useFetch(`/api/therapist/students/${userId}/`);
   async function submit(event) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget).entries());
@@ -2274,8 +2435,15 @@ function Crm({ userId }) {
       {(data?.sessions || []).map((item) => (
         <article className="record-card" key={item.id}>
           <div className="record-card__row"><strong>{item.date}، {item.time}</strong><Badge status={item.status}>{item.status_label}</Badge></div>
+          {item.recording?.available ? <RecordingBlock booking={item} onChange={reload} /> : null}
         </article>
       ))}
+      {data?.care_active ? (
+        <article className="record-card">
+          <div className="record-card__row"><strong>همکاری با این مراجع</strong></div>
+          <EndCare body={{ client: /^\d+$/.test(String(userId)) ? Number(userId) : userId }} onDone={reload} />
+        </article>
+      ) : null}
       {data ? <h2>حال</h2> : null}
       {(data?.moods || []).map((item, index) => <p key={`${item.when}-${index}`}>{item.when}: {item.emoji} {item.word}</p>)}
     </TherapistShell>
@@ -2553,7 +2721,7 @@ function Hours() {
 }
 
 function TherapistSessions() {
-  const { loading, error, data } = useFetch("/api/therapist/sessions/");
+  const { loading, error, data, reload } = useFetch("/api/therapist/sessions/");
   async function act(booking, action, extra = {}) {
     try {
       const result = await api("/api/therapist/sessions/", { method: "POST", body: { booking, action, ...extra } });
@@ -2565,7 +2733,7 @@ function TherapistSessions() {
   }
   function Card({ item }) {
     return (
-      <article className="record-card" id={`booking-${item.id}`}>
+      <article className="record-card" id={`booking-${item.id}`} key={item.id}>
         <div className="record-card__row"><strong>{item.client}</strong><Badge status={item.status}>{item.status_label}</Badge></div>
         <p>{item.date}، ساعت {item.time} · <MoneyFigure>{item.price}</MoneyFigure></p>
         {item.note ? <p>{item.note}</p> : null}
@@ -2584,6 +2752,7 @@ function TherapistSessions() {
           <textarea id={`summary-${item.id}`} name="summary" rows="3" defaultValue={item.summary} />
           <button className="secondary-button" type="submit">ذخیرهٔ جلسه</button>
         </form>
+        {item.recording?.available ? <RecordingBlock booking={item} onChange={reload} /> : null}
       </article>
     );
   }
@@ -2593,9 +2762,9 @@ function TherapistSessions() {
       <Alert>{error}</Alert>
       {loading && !data ? <ListSkeleton count={2} lines={3} /> : null}
       {data ? <h2>پیشِ رو</h2> : null}
-      <div className="panel-grid">{(data?.upcoming || []).map((item) => <Card key={item.id} item={item} />)}</div>
+      <div className="panel-grid">{(data?.upcoming || []).map((item) => Card({ item }))}</div>
       {data ? <h2>گذشته</h2> : null}
-      <div className="panel-grid">{(data?.earlier || []).map((item) => <Card key={item.id} item={item} />)}</div>
+      <div className="panel-grid">{(data?.earlier || []).map((item) => Card({ item }))}</div>
     </TherapistShell>
   );
 }

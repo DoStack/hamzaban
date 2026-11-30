@@ -56,6 +56,10 @@ if not SECRET_KEY and not DEBUG:
 SECRET_KEY = SECRET_KEY or "dev-only-change-me"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+MEETBOT_TOKEN = os.environ.get("MEETBOT_TOKEN", "")
+MEETBOT_HAMYAR_EMAIL = os.environ.get("MEETBOT_HAMYAR_EMAIL", "").strip().lower()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "") or "gemini-3.5-flash"
 ALLOWED_HOSTS = csv_env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = csv_env("DJANGO_CSRF_TRUSTED_ORIGINS")
 if os.environ.get("VERCEL"):
@@ -87,6 +91,7 @@ INSTALLED_APPS = [
     "accounting",
     "constants",
     "affiliates",
+    "meetbot",
 ]
 
 MIDDLEWARE = [

@@ -228,6 +228,17 @@ class Booking(models.Model):
     currency = models.CharField("ارز", max_length=8, choices=CURRENCIES)
     meet_url = models.URLField("پیوند جلسه", blank=True)
     google_event_id = models.CharField("رویداد گوگل", max_length=256, blank=True)
+    calendar_owner = models.CharField(
+        "تقویم رویداد",
+        max_length=16,
+        blank=True,
+        choices=[
+            ("", "—"),
+            ("therapist", "تقویم درمانگر"),
+            ("setter", "تنظیم‌کنندهٔ مرکزی"),
+            ("script", "تقویم همیار (اسکریپت)"),
+        ],
+    )
     summary = models.TextField("خلاصهٔ جلسه", blank=True, validators=[MaxLengthValidator(4000)])
     client_note = models.TextField("توضیح مراجع", blank=True, validators=[MaxLengthValidator(1000)])
     created_at = models.DateTimeField(auto_now_add=True)
@@ -299,6 +310,7 @@ class ClientLink(models.Model):
     therapist = models.ForeignKey(TherapistProfile, on_delete=models.CASCADE, related_name="students")
     client = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="care_links")
     created_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField("پایان همکاری", null=True, blank=True)
 
     class Meta:
         verbose_name = "مراجع درمانگر"
