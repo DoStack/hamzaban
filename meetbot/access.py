@@ -3,7 +3,18 @@
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
+from clinics.permissions import scope_ids
 from therapy.models import ClientLink
+
+
+def hamyar_staff(user):
+    """Staff who may see every recording. Clinic admins never see recordings or transcripts."""
+    return bool(user and user.is_authenticated and user.is_staff and scope_ids(user) is None)
+
+
+def hamyar_admin_menu(request):
+    """Unfold sidebar callback: show the Hamyar group to staff with meetbot access, never to clinic admins."""
+    return hamyar_staff(request.user) and request.user.has_module_perms("meetbot")
 
 
 def care_active(therapist_id, client_id):
@@ -18,7 +29,7 @@ def can_view_records(user, booking, active_care=None):
     """
     if not user or not user.is_authenticated:
         return False
-    if user.is_staff or booking.client_id == user.pk:
+    if booking.client_id == user.pk or hamyar_staff(user):
         return True
     if booking.therapist.user_id != user.pk:
         return False
@@ -44,7 +55,7 @@ def visible_records(user, queryset):
     """Filter a SessionRecord queryset down to what this user may see."""
     if not user.is_authenticated:
         return queryset.none()
-    if user.is_staff:
+    if hamyar_staff(user):
         return queryset
     active = ClientLink.objects.filter(
         therapist_id=OuterRef("booking__therapist_id"),

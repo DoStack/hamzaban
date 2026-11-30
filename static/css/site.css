@@ -372,10 +372,6 @@ a.record-card:hover { border-color: var(--accent); }
 .badge--cancelled, .badge--canceled { background: #eef1f4; color: #5c6770; }
 .badge--completed, .badge--read, .badge--paid, .badge--posted { background: #e8eef6; color: #3d5270; }
 .calendar__day .badge { max-width: 100%; }
-.badge--hamyar-queued, .badge--hamyar-joining, .badge--hamyar-waiting, .badge--rec-pending, .badge--rec-processing { background: #fff6e8; color: #8a5a12; }
-.badge--hamyar-recording, .badge--rec-ready { background: var(--accent-soft); color: var(--accent-dark); }
-.badge--hamyar-completed { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
-.badge--hamyar-removed, .badge--hamyar-denied, .badge--hamyar-blocked, .badge--hamyar-failed, .badge--hamyar-cancelled, .badge--rec-failed { background: #fff0ee; color: #9e3025; }
 .hamyar-block { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .hamyar-block__title { display: inline-flex; align-items: center; gap: 6px; }
 .hamyar-block__title .material-symbols-outlined { font-size: 20px; color: var(--accent-dark); }
@@ -386,8 +382,6 @@ a.record-card:hover { border-color: var(--accent); }
 .hamyar-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hamyar-transcript { max-height: 320px; overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.8; }
 .hamyar-record audio { width: 100%; }
-.end-care { display: grid; gap: 4px; }
-.end-care p { margin: 0; color: #9e3025; font-weight: 500; }
 .reward { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-dark); }
 [data-session-calendar][aria-busy="true"] { opacity: 0.55; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -433,18 +427,6 @@ img.avatar { object-fit: cover; }
 [data-theme="dark"] .badge--paid,
 [data-theme="dark"] .badge--posted { background: #243044; color: #c5d4ea; }
 [data-theme="dark"] .danger-button { background: #472d2c; color: #ffd2cc; border-color: #6d403c; }
-[data-theme="dark"] .badge--hamyar-queued,
-[data-theme="dark"] .badge--hamyar-joining,
-[data-theme="dark"] .badge--hamyar-waiting,
-[data-theme="dark"] .badge--rec-pending,
-[data-theme="dark"] .badge--rec-processing { background: #3e3424; color: #ffd89a; }
-[data-theme="dark"] .badge--hamyar-removed,
-[data-theme="dark"] .badge--hamyar-denied,
-[data-theme="dark"] .badge--hamyar-blocked,
-[data-theme="dark"] .badge--hamyar-failed,
-[data-theme="dark"] .badge--hamyar-cancelled,
-[data-theme="dark"] .badge--rec-failed { background: #472d2c; color: #ffd2cc; }
-[data-theme="dark"] .end-care p { color: #ffd2cc; }
 
 @media (max-width: 760px) {
     .section-links { display: flex; }

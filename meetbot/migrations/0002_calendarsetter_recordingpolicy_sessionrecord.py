@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('meetbot', '0001_initial'),
-        ('therapy', '0010_booking_calendar_owner_clientlink_ended_at'),
+        ('therapy', '0010_clinic_and_affiliate_audit'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

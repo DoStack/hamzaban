@@ -136,7 +136,7 @@ def publish_booking(booking):
 def _publish_as_setter(booking, setter):
     access = access_token_for(setter.refresh_token)
     title, details = event_copy(booking)
-    details += "\nهمیار (دستیار ضبط هم‌زبان) فقط وقتی جلسه را ضبط می‌کند که مراجع و درمانگر هر دو رضایت داده باشند."
+    details += "\nهمیار (دستیار ضبط آوینا) فقط وقتی جلسه را ضبط می‌کند که مراجع و درمانگر هر دو رضایت داده باشند."
     payload = _event_payload(booking, title, details)
     profile = booking.therapist
     attendees = []

@@ -45,7 +45,7 @@ class BotSession(models.Model):
         verbose_name="رزرو",
     )
     meet_url = models.URLField("پیوند جلسه")
-    bot_name = models.CharField("نام ربات در جلسه", max_length=60, default="Hamzaban Recorder")
+    bot_name = models.CharField("نام ربات در جلسه", max_length=60, default="Avina Recorder")
     language = models.CharField("زبان جلسه", max_length=8, choices=Language.choices, default=Language.FA)
     status = models.CharField("وضعیت", max_length=16, choices=Status.choices, default=Status.QUEUED)
     stop_requested = models.BooleanField("درخواست خروج", default=False)

@@ -13,7 +13,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from meetbot.access import can_view_records, end_care
+from meetbot.access import can_view_records, end_care, hamyar_admin_menu, visible_records
 from meetbot.models import BotSession, CalendarSetter, CaptionLine, RecordingPolicy, SessionRecord
 from meetbot.services import (
     BotError,
@@ -584,6 +584,16 @@ class AccessTests(TestCase):
         self.link.delete()
         self.assertFalse(can_view_records(self.profile.user, self.booking))
 
+    def test_clinic_admin_never_sees_recordings(self):
+        from django.contrib.auth.models import Group
+
+        from clinics.permissions import CLINIC_ADMIN_GROUP
+
+        self.staff.groups.add(Group.objects.get(name=CLINIC_ADMIN_GROUP))
+        self.assertFalse(can_view_records(self.staff, self.booking))
+        SessionRecord.objects.create(booking=self.booking)
+        self.assertFalse(visible_records(self.staff, SessionRecord.objects.all()).exists())
+
 
 @override_settings(MEETBOT_TOKEN=TOKEN, MEDIA_ROOT=MEDIA)
 class ParticipantApiTests(TestCase):
@@ -868,6 +878,53 @@ class BookingAdminActionTests(TestCase):
         finish_visit(request_bot(URL, booking=self.booking))
         self.assertEqual(self.client.get(reverse("admin:meetbot_sessionrecord_changelist")).status_code, 200)
         self.assertEqual(self.client.get(reverse("admin:meetbot_recordingpolicy_changelist")).status_code, 200)
+
+    def test_change_pages_list_visits_read_only(self):
+        agree(self.booking)
+        session = request_bot(URL, booking=self.booking)
+        finish_visit(session)
+        record = SessionRecord.objects.get(booking=self.booking)
+        visit_url = reverse("admin:meetbot_botsession_change", args=[session.pk])
+        for page in (
+            reverse("admin:meetbot_sessionrecord_change", args=[record.pk]),
+            reverse("admin:therapy_booking_change", args=[self.booking.pk]),
+        ):
+            response = self.client.get(page)
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "حضورهای همیار")
+            self.assertContains(response, visit_url)
+        listing = self.client.get(reverse("admin:meetbot_botsession_changelist"), {"q": "adm-client"})
+        self.assertContains(listing, URL)
+        self.assertNotContains(self.client.get(reverse("admin:meetbot_botsession_changelist"), {"q": "nobody-here"}), URL)
+        self.assertContains(self.client.get(reverse("admin:index")), "/admin/meetbot/sessionrecord/")
+
+    def test_clinic_admin_gets_no_hamyar_admin(self):
+        from django.contrib.auth.models import Group
+        from django.test import RequestFactory
+
+        from clinics.models import Clinic, ClinicMembership
+        from clinics.permissions import CLINIC_ADMIN_GROUP
+
+        clinic = Clinic.objects.create(name="کلینیک آزمون", slug="hamyar-test-clinic")
+        admin_user = get_user_model().objects.create_user("clinic-adm", password="Safe-pass-48", is_staff=True)
+        admin_user.groups.add(Group.objects.get(name=CLINIC_ADMIN_GROUP))
+        ClinicMembership.objects.create(clinic=clinic, user=admin_user)
+        agree(self.booking)
+        finish_visit(request_bot(URL, booking=self.booking))
+        record = SessionRecord.objects.get(booking=self.booking)
+        self.client.force_login(admin_user)
+        for name, args in (
+            ("admin:meetbot_sessionrecord_changelist", []),
+            ("admin:meetbot_sessionrecord_change", [record.pk]),
+            ("admin:meetbot_botsession_changelist", []),
+            ("admin:meetbot_recordingpolicy_changelist", []),
+        ):
+            self.assertIn(self.client.get(reverse(name, args=args)).status_code, (302, 403))
+        request = RequestFactory().get("/admin/")
+        request.user = admin_user
+        self.assertFalse(hamyar_admin_menu(request))
+        request.user = self.staff
+        self.assertTrue(hamyar_admin_menu(request))
 
 
 class CareRestartTests(TestCase):

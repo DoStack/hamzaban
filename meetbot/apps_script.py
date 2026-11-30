@@ -23,9 +23,9 @@ class ScriptError(GoogleCalendarError):
     """Raised for every script failure; callers that handle calendar errors handle this too."""
 
 
-SCRIPT_TEMPLATE = r"""// Hamyar calendar script for Hamzaban. Paste into script.google.com while signed in as Hamyar.
+SCRIPT_TEMPLATE = r"""// Hamyar calendar script for Avina. Paste into script.google.com while signed in as Hamyar.
 // Services (+) → add "Google Calendar API" (identifier: Calendar). Deploy → Web app,
-// Execute as: Me, Who has access: Anyone. Then "Test script" in the Hamzaban admin pairs
+// Execute as: Me, Who has access: Anyone. Then "Test script" in the Avina admin pairs
 // the site once: the script makes its own secret and hands it to the first caller only.
 const CALENDAR_ID = 'primary';
 
@@ -185,7 +185,7 @@ def publish(booking, setter):
     profile = booking.therapist
     zone = ZoneInfo(profile.timezone)
     title, details = event_copy(booking)
-    details += "\nهمیار (دستیار ضبط هم‌زبان) فقط وقتی جلسه را ضبط می‌کند که مراجع و درمانگر هر دو رضایت داده باشند."
+    details += "\nهمیار (دستیار ضبط آوینا) فقط وقتی جلسه را ضبط می‌کند که مراجع و درمانگر هر دو رضایت داده باشند."
     data = call(
         setter,
         "create",

@@ -3,58 +3,158 @@ from django.contrib import admin, messages
 from django.urls import reverse
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
+from unfold.contrib.inlines.admin import NonrelatedTabularInline
 from unfold.decorators import action, display
 
+from clinics.permissions import scope_ids
 from meetbot.models import BotEvent, BotSession, CalendarSetter, CaptionLine, RecordingPolicy, SessionRecord
 from meetbot.services import BotError, request_bot, request_stop
-from therapy.admin import STATUS_CHIPS, BookingAdmin, choice_chip
+from therapy.admin import BookingAdmin, choice_chip
 from therapy.models import Booking
 
+# AGENTS.md colours: confirmed green, in progress orange, failed red, cancelled gray, finished blue.
 BOT_CHIPS = {
-    **STATUS_CHIPS,
     "QUEUED": "warning",
     "JOINING": "warning",
     "WAITING": "warning",
     "RECORDING": "success",
-    "COMPLETED": "muted",
+    "COMPLETED": "info",
+    "CANCELLED": "canceled",
     "REMOVED": "danger",
     "DENIED": "danger",
     "BLOCKED": "danger",
     "FAILED": "danger",
-    "CANCELLED": "danger",
+}
+
+RECORD_CHIPS = {
     "PENDING": "warning",
     "PROCESSING": "warning",
-    "READY": "success",
+    "READY": "info",
+    "FAILED": "danger",
 }
 
 
-class BotEventInline(TabularInline):
-    model = BotEvent
+class NoClinicAdminMixin:
+    """Recordings, transcripts and summaries stay hidden from clinic admins."""
+
+    def has_module_permission(self, request):
+        if scope_ids(request.user) is not None:
+            return False
+        return super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        if scope_ids(request.user) is not None:
+            return False
+        return super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request, *args):
+        if scope_ids(request.user) is not None:
+            return False
+        return super().has_add_permission(request, *args)
+
+    def has_change_permission(self, request, obj=None):
+        if scope_ids(request.user) is not None:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if scope_ids(request.user) is not None:
+            return False
+        return super().has_delete_permission(request, obj)
+
+
+class DispatchedFilter(admin.SimpleListFilter):
+    title = "ارسال خودکار"
+    parameter_name = "dispatched"
+
+    def lookups(self, request, model_admin):
+        return (("yes", "ارسال‌شده"), ("no", "ارسال‌نشده"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(auto_dispatched_at__isnull=False)
+        if self.value() == "no":
+            return queryset.filter(auto_dispatched_at__isnull=True)
+        return queryset
+
+
+class ReadOnlyInlineMixin:
     extra = 0
     can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class VisitFieldsMixin:
+    fields = ("visit_link", "status_badge", "admitted_at", "ended_at", "audio_seconds", "end_reason")
+    readonly_fields = fields
+
+    @admin.display(description="حضور")
+    def visit_link(self, obj):
+        url = reverse("admin:meetbot_botsession_change", args=[obj.pk])
+        return format_html('<a class="text-primary-600" href="{}">#{}</a>', url, obj.pk)
+
+    @display(description="وضعیت", label=BOT_CHIPS)
+    def status_badge(self, obj):
+        return choice_chip(obj)
+
+
+class BookingVisitInline(ReadOnlyInlineMixin, VisitFieldsMixin, TabularInline):
+    """Hamyar visits on a booking's change page (never for clinic admins)."""
+
+    model = BotSession
+    fk_name = "booking"
+    verbose_name = "حضور همیار"
+    verbose_name_plural = "حضورهای همیار"
+
+    def has_view_permission(self, request, obj=None):
+        return scope_ids(request.user) is None and request.user.has_perm("meetbot.view_botsession")
+
+
+class RecordVisitInline(ReadOnlyInlineMixin, VisitFieldsMixin, NonrelatedTabularInline):
+    """Hamyar visits of the record's booking (BotSession points at the booking, not the record)."""
+
+    model = BotSession
+    verbose_name = "حضور همیار"
+    verbose_name_plural = "حضورهای همیار در این رزرو"
+
+    def get_form_queryset(self, obj):
+        return BotSession.objects.filter(booking_id=obj.booking_id).order_by("created_at")
+
+    def save_new_instance(self, parent, instance):
+        raise NotImplementedError("Hamyar visits are read-only here")
+
+
+class BotEventInline(ReadOnlyInlineMixin, TabularInline):
+    model = BotEvent
     fields = ("created_at", "kind", "detail")
     readonly_fields = fields
 
-    def has_add_permission(self, request, obj=None):
-        return False
 
-
-class CaptionLineInline(TabularInline):
+class CaptionLineInline(ReadOnlyInlineMixin, TabularInline):
     model = CaptionLine
-    extra = 0
-    can_delete = False
     fields = ("offset_ms", "speaker", "text")
     readonly_fields = fields
 
-    def has_add_permission(self, request, obj=None):
-        return False
-
 
 @admin.register(BotSession)
-class BotSessionAdmin(ModelAdmin):
+class BotSessionAdmin(NoClinicAdminMixin, ModelAdmin):
     list_display = ("id", "meet_url", "booking", "status_badge", "stop_requested", "admitted_at", "ended_at", "audio_link")
-    list_filter = ("status", "language")
-    search_fields = ("meet_url", "bot_name")
+    list_filter = (
+        "status",
+        "stop_requested",
+        "language",
+        ("booking__therapist", admin.RelatedOnlyFieldListFilter),
+        ("booking__client", admin.RelatedOnlyFieldListFilter),
+    )
+    search_fields = ("meet_url", "bot_name", "booking__client__username", "booking__therapist__display_name", "end_reason")
     raw_id_fields = ("booking",)
     inlines = [BotEventInline, CaptionLineInline]
     actions = ["ask_to_leave"]
@@ -135,24 +235,36 @@ class BotSessionAdmin(ModelAdmin):
 
 
 @admin.register(RecordingPolicy)
-class RecordingPolicyAdmin(ModelAdmin):
+class RecordingPolicyAdmin(NoClinicAdminMixin, ModelAdmin):
     list_display = ("booking", "client_consent", "therapist_consent", "auto_dispatched_at", "updated_at")
-    list_filter = ("client_consent", "therapist_consent")
+    list_filter = (
+        "client_consent",
+        "therapist_consent",
+        DispatchedFilter,
+        ("booking__therapist", admin.RelatedOnlyFieldListFilter),
+        ("booking__client", admin.RelatedOnlyFieldListFilter),
+    )
     search_fields = ("booking__client__username", "booking__therapist__display_name")
     raw_id_fields = ("booking",)
     readonly_fields = ("client_consent_at", "therapist_consent_at", "auto_dispatched_at", "updated_at")
 
 
 @admin.register(SessionRecord)
-class SessionRecordAdmin(ModelAdmin):
+class SessionRecordAdmin(NoClinicAdminMixin, ModelAdmin):
     list_display = ("id", "booking", "status_badge", "transcript_source", "attempts", "processed_at", "updated_at")
-    list_filter = ("status", "transcript_source")
+    list_filter = (
+        "status",
+        "transcript_source",
+        ("booking__therapist", admin.RelatedOnlyFieldListFilter),
+        ("booking__client", admin.RelatedOnlyFieldListFilter),
+    )
     search_fields = ("booking__client__username", "booking__therapist__display_name")
     raw_id_fields = ("booking",)
+    inlines = [RecordVisitInline]
     readonly_fields = ("transcript_source", "attempts", "processed_at", "created_at", "updated_at", "error")
     actions = ["reprocess"]
 
-    @display(description="وضعیت", ordering="status", label=BOT_CHIPS)
+    @display(description="وضعیت", ordering="status", label=RECORD_CHIPS)
     def status_badge(self, obj):
         return choice_chip(obj)
 
@@ -165,8 +277,10 @@ class SessionRecordAdmin(ModelAdmin):
 
 
 @admin.register(CalendarSetter)
-class CalendarSetterAdmin(ModelAdmin):
+class CalendarSetterAdmin(NoClinicAdminMixin, ModelAdmin):
     """One row (pk=1). Hamyar's Apps Script (preferred) or a Google OAuth setter account."""
+
+    search_fields = ("google_email", "script_url")  # the list view redirects to the single row
 
     fields = (
         "script_url",
@@ -269,6 +383,12 @@ admin.site.unregister(Booking)
 @admin.register(Booking)
 class BookingWithHamyarAdmin(BookingAdmin):
     actions = ["send_hamyar"]
+
+    def get_inlines(self, request, obj):
+        inlines = list(super().get_inlines(request, obj))
+        if scope_ids(request.user) is None:
+            inlines.append(BookingVisitInline)
+        return inlines
 
     @admin.action(description="ارسال همیار به جلسه")
     def send_hamyar(self, request, queryset):

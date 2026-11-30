@@ -9,7 +9,7 @@ Approved by Mohammad on 2026-11-28 ("تو کامل بساز از همه جوان
 When a client books a session with a therapist and it is confirmed:
 
 1. A central **calendar setter** Google account (never joins calls) creates the Calendar event with a Meet link and invites the **therapist**, the **client**, and **Hamyar** (the recording bot's Google account, `MEETBOT_HAMYAR_EMAIL`).
-2. Hamyar records only when **both** the client and the therapist have given recording consent. At session time it joins automatically (it is invited, so no knocking). Either side can remove it or invite it again from the Hamzaban panel, or by typing a command in the Meet chat.
+2. Hamyar records only when **both** the client and the therapist have given recording consent. At session time it joins automatically (it is invited, so no knocking). Either side can remove it or invite it again from the Avina panel, or by typing a command in the Meet chat.
 3. After the call, the site builds a **transcript** (Gemini speech-to-text from the audio; Meet's Persian captions as fallback) and a **summary** in Persian.
 4. Audio, transcript and summary show in the client's panel and the therapist's panel. The client always sees their own. The therapist sees them only for their own sessions with that client and only while the care relationship is active (`ClientLink.ended_at` is null). Another therapist never sees them.
 

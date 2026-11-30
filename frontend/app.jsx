@@ -314,6 +314,57 @@ function Badge({ status, children }) {
 
 const HAMYAR_ACTIVE = ["QUEUED", "JOINING", "WAITING", "RECORDING"];
 
+// Hamyar statuses on the shared badge classes: in progress orange (own shade each),
+// recording green, finished blue, cancelled gray, failed red.
+const HAMYAR_BADGE = {
+  QUEUED: "pending",
+  JOINING: "submitted",
+  WAITING: "awaiting",
+  RECORDING: "confirmed",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled",
+  REMOVED: "failed",
+  DENIED: "failed",
+  BLOCKED: "failed",
+  FAILED: "failed",
+};
+
+const RECORD_BADGE = {
+  PENDING: "pending",
+  PROCESSING: "processing",
+  READY: "completed",
+  FAILED: "failed",
+};
+
+function ConfirmDialog({ title, confirmLabel, busy = false, onConfirm, onClose, children }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  function close() {
+    if (!busy) onClose();
+  }
+  return (
+    <dialog
+      className="confirm-dialog"
+      ref={dialog}
+      onCancel={(event) => { event.preventDefault(); close(); }}
+      onClick={(event) => { if (event.target === dialog.current) close(); }}
+    >
+      <div className="confirm-dialog__sheet">
+        <h2>{title}</h2>
+        {children}
+        <div className="confirm-dialog__actions">
+          <button className="secondary-button" type="button" disabled={busy} onClick={close}>انصراف</button>
+          <button className="danger-button" type="button" disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 function consentText(value) {
   return value ? "دارد" : "ندارد";
 }
@@ -377,7 +428,7 @@ function RecordingBlock({ booking, onChange }) {
     <section className="hamyar-block" aria-label="ضبط با همیار">
       <div className="record-card__row">
         <strong className="hamyar-block__title"><Icon name="mic" />همیار</strong>
-        {bot ? <Badge status={`hamyar-${String(bot.status).toLowerCase()}`}>{bot.status_label}</Badge> : null}
+        {bot ? <Badge status={HAMYAR_BADGE[bot.status] || "pending"}>{bot.status_label}</Badge> : null}
       </div>
       <label className="hamyar-switch">
         <input
@@ -400,7 +451,7 @@ function RecordingBlock({ booking, onChange }) {
         <div className="hamyar-record">
           <div className="record-card__row">
             <span>متن و خلاصهٔ جلسه</span>
-            <Badge status={`rec-${String(record.status).toLowerCase()}`}>{record.status_label}</Badge>
+            <Badge status={RECORD_BADGE[record.status] || "pending"}>{record.status_label}</Badge>
           </div>
           {preparing ? <p className="muted">در حال آماده‌سازی متن و خلاصه…</p> : null}
           {record.summary ? <p className="hamyar-text">{record.summary}</p> : null}
@@ -436,15 +487,21 @@ function EndCare({ body, onDone, label = "پایان همکاری" }) {
       setBusy(false);
     }
   }
-  if (!asking) return <button className="danger-button" type="button" onClick={() => setAsking(true)}>{label}</button>;
   return (
-    <div className="end-care" role="group" aria-label="تأیید پایان همکاری">
-      <p>مطمئنید؟ دسترسی درمانگر به ضبط‌ها بسته می‌شود</p>
-      <div className="button-row">
-        <button className="danger-button" type="button" disabled={busy} onClick={confirm}>{busy ? "در حال ثبت…" : "بله، پایان همکاری"}</button>
-        <button className="secondary-button" type="button" disabled={busy} onClick={() => setAsking(false)}>انصراف</button>
-      </div>
-    </div>
+    <>
+      <button className="danger-button" type="button" onClick={() => setAsking(true)}>{label}</button>
+      {asking ? (
+        <ConfirmDialog
+          title="پایان همکاری؟"
+          confirmLabel={busy ? "در حال ثبت…" : "بله، پایان همکاری"}
+          busy={busy}
+          onConfirm={confirm}
+          onClose={() => setAsking(false)}
+        >
+          <p>دسترسی درمانگر به ضبط‌ها، متن و خلاصهٔ جلسه‌ها بسته می‌شود.</p>
+        </ConfirmDialog>
+      ) : null}
+    </>
   );
 }
 

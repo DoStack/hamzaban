@@ -79,6 +79,7 @@ if not DEBUG and not os.environ.get("DATABASE_URL"):
 INSTALLED_APPS = [
     "unfold",
     "unfold.contrib.filters",
+    "unfold.contrib.inlines",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -289,6 +290,17 @@ UNFOLD = {
                     {"title": "پرونده‌ها", "icon": "folder", "link": "/admin/therapy/clientrecord/"},
                     {"title": "حال روزها", "icon": "mood", "link": "/admin/therapy/moodlog/"},
                     {"title": "کارها", "icon": "task_alt", "link": "/admin/therapy/task/"},
+                ],
+            },
+            {
+                "title": "همیار",
+                "separator": True,
+                "collapsible": False,
+                "items": [
+                    {"title": "حضورهای ربات ضبط", "icon": "mic", "link": "/admin/meetbot/botsession/", "permission": "meetbot.access.hamyar_admin_menu"},
+                    {"title": "خروجی‌های جلسه", "icon": "description", "link": "/admin/meetbot/sessionrecord/", "permission": "meetbot.access.hamyar_admin_menu"},
+                    {"title": "رضایت‌های ضبط", "icon": "verified_user", "link": "/admin/meetbot/recordingpolicy/", "permission": "meetbot.access.hamyar_admin_menu"},
+                    {"title": "تنظیم‌کنندهٔ تقویم", "icon": "edit_calendar", "link": "/admin/meetbot/calendarsetter/", "permission": "meetbot.access.hamyar_admin_menu"},
                 ],
             },
             {

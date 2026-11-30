@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from meetbot.access import can_view_records, end_care, visible_records
+from meetbot.access import can_view_records, end_care, hamyar_staff, visible_records
 from meetbot.models import BotSession, RecordingPolicy, SessionRecord
 from meetbot.services import (
     CONSENT_MISSING,
@@ -250,7 +250,7 @@ def _booking_for(request, booking_id):
     from therapy.models import Booking
 
     booking = get_object_or_404(Booking.objects.select_related("therapist", "client"), pk=booking_id)
-    if not (request.user.is_staff or booking_participant(booking, request.user)):
+    if not (hamyar_staff(request.user) or booking_participant(booking, request.user)):
         raise Http404
     return booking
 
@@ -390,7 +390,7 @@ def session_audio(request, pk):
     if not session.audio:
         raise Http404
     if session.booking is None:
-        allowed = request.user.is_staff
+        allowed = hamyar_staff(request.user)
     else:
         allowed = can_view_records(request.user, session.booking)
     if not allowed:

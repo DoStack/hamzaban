@@ -1,9 +1,9 @@
-"""Hamzaban Google Meet recording bot (worker).
+"""Avina Google Meet recording bot (worker).
 
 Runs apart from the Django site. It polls the site for queued visits, opens the
 Meet link in Chrome, waits until a host admits it, records the call audio,
 reads Meet's live captions, and sends everything back to the site. It leaves
-when someone asks for it in Hamzaban, when it is removed in Meet, or when the
+when someone asks for it in Avina, when it is removed in Meet, or when the
 call ends.
 
 Needs only Python 3.12+ and Playwright (`pip install playwright`).
@@ -812,7 +812,7 @@ def run_visit(playwright, job):
                     break
 
             if visit.stop:
-                final_status, reason = "COMPLETED", "left on request from Hamzaban"
+                final_status, reason = "COMPLETED", "left on request from Avina"
                 break
             if not in_call(page):
                 text = page_text(page)
