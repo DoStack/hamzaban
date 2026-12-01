@@ -28,11 +28,15 @@ def redirect_uri(request):
 
 
 def authorization_url(request):
-    state = signing.dumps({"uid": request.user.pk}, salt=STATE_SALT)
+    return oauth_url(redirect_uri(request), signing.dumps({"uid": request.user.pk}, salt=STATE_SALT))
+
+
+def oauth_url(redirect, state):
+    """Google consent screen for calendar events and the account email, with a lasting token."""
     query = urllib.parse.urlencode(
         {
             "client_id": settings.GOOGLE_CLIENT_ID,
-            "redirect_uri": redirect_uri(request),
+            "redirect_uri": redirect,
             "response_type": "code",
             "scope": SCOPES,
             "access_type": "offline",
@@ -44,9 +48,9 @@ def authorization_url(request):
     return f"https://accounts.google.com/o/oauth2/v2/auth?{query}"
 
 
-def read_state(value, user_id):
+def read_state(value, user_id, salt=STATE_SALT):
     try:
-        state = signing.loads(value or "", salt=STATE_SALT, max_age=600)
+        state = signing.loads(value or "", salt=salt, max_age=600)
     except signing.BadSignature as exc:
         raise GoogleCalendarError("این اتصال منقضی شد. دوباره تلاش کنید.") from exc
     if state.get("uid") != user_id:
@@ -55,6 +59,15 @@ def read_state(value, user_id):
 
 
 def connect_profile(profile, code, redirect):
+    email, refresh = exchange_code(code, redirect, profile.google_refresh_token)
+    profile.google_email = email
+    profile.google_refresh_token = refresh
+    profile.save(update_fields=["google_email", "google_refresh_token"])
+    return email
+
+
+def exchange_code(code, redirect, fallback_refresh=""):
+    """Trade an OAuth code for (email, refresh token) after checking calendar access works."""
     token = _post(
         "https://oauth2.googleapis.com/token",
         {
@@ -66,7 +79,7 @@ def connect_profile(profile, code, redirect):
         },
     )
     access = token.get("access_token")
-    refresh = token.get("refresh_token") or profile.google_refresh_token
+    refresh = token.get("refresh_token") or fallback_refresh
     if not access or not refresh:
         raise GoogleCalendarError("گوگل اجازهٔ ماندگار نداد. دوباره اتصال را بزنید.")
     info = _get("https://www.googleapis.com/oauth2/v2/userinfo", access)
@@ -74,23 +87,95 @@ def connect_profile(profile, code, redirect):
     if not email:
         raise GoogleCalendarError("گوگل ایمیل این حساب را برنگرداند.")
     _get("https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=1", access)
-    profile.google_email = email
-    profile.google_refresh_token = refresh
-    profile.save(update_fields=["google_email", "google_refresh_token"])
-    return email
+    return email, refresh
+
+
+def _calendar_setter():
+    from meetbot.models import CalendarSetter
+
+    return CalendarSetter.current()
 
 
 def publish_booking(booking):
-    """Put one confirmed session on the therapist calendar and keep its Meet link."""
+    """Put one confirmed session on a calendar and keep its Meet link.
+
+    The central calendar setter owns the event when it is connected; otherwise the
+    therapist's own calendar does.
+    """
     profile = booking.therapist
-    if booking.google_event_id or not configured() or not profile.google_refresh_token:
+    if booking.google_event_id:
         return False
-    access = _access_token(profile)
+    from meetbot import apps_script
+
+    script = apps_script.script_setter()
+    if script is not None:
+        return apps_script.publish(booking, script)
+    if not configured():
+        return False
+    setter = _calendar_setter()
+    if setter is not None:
+        return _publish_as_setter(booking, setter)
+    if not profile.google_refresh_token:
+        return False
+    access = access_token_for(profile.google_refresh_token)
+    title, details = event_copy(booking)
+    payload = _event_payload(booking, title, details)
+    client_email = _guest_email(booking.client.email)
+    if client_email:
+        payload["attendees"] = [{"email": client_email}]
+    updates = "all" if client_email else "none"
+    event = _json(
+        "POST",
+        f"https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates={updates}",
+        access,
+        payload,
+    )
+    return _keep_event(booking, event, "therapist")
+
+
+def _publish_as_setter(booking, setter):
+    access = access_token_for(setter.refresh_token)
+    title, details = event_copy(booking)
+    details += "\nهمیار (دستیار ضبط آوینا) فقط وقتی جلسه را ضبط می‌کند که مراجع و درمانگر هر دو رضایت داده باشند."
+    payload = _event_payload(booking, title, details)
+    profile = booking.therapist
+    attendees = []
+    for value in (
+        profile.google_email or profile.user.email,
+        booking.client.email,
+        getattr(settings, "MEETBOT_HAMYAR_EMAIL", ""),
+    ):
+        email = _guest_email(value)
+        if email and email != setter.google_email.lower() and email not in attendees:
+            attendees.append(email)
+    payload["attendees"] = [{"email": email} for email in attendees]
+    payload["guestsCanInviteOthers"] = False
+    event = _json(
+        "POST",
+        "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all",
+        access,
+        payload,
+    )
+    return _keep_event(booking, event, "setter")
+
+
+def _keep_event(booking, event, owner):
+    event_id = event.get("id") or ""
+    if not event_id:
+        raise GoogleCalendarError("گوگل رویداد را نساخت.")
+    booking.google_event_id = event_id
+    booking.meet_url = _meet_link(event)
+    booking.calendar_owner = owner
+    booking.save(update_fields=["google_event_id", "meet_url", "calendar_owner"])
+    return True
+
+
+def _event_payload(booking, title, details):
+    profile = booking.therapist
     zone = ZoneInfo(profile.timezone)
     start = timezone.localtime(booking.starts_at, zone)
     end = timezone.localtime(booking.ends_at, zone)
-    title, details = event_copy(booking)
-    payload = {
+    return {
         "summary": title,
         "description": details,
         "start": {"dateTime": start.isoformat(), "timeZone": profile.timezone},
@@ -102,31 +187,33 @@ def publish_booking(booking):
             }
         },
     }
-    client_email = _guest_email(booking.client.email)
-    if client_email:
-        payload["attendees"] = [{"email": client_email}]
-    updates = "all" if client_email else "none"
-    event = _json(
-        "POST",
-        f"https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates={updates}",
-        access,
-        payload,
-    )
-    event_id = event.get("id") or ""
-    if not event_id:
-        raise GoogleCalendarError("گوگل رویداد را نساخت.")
-    booking.google_event_id = event_id
-    booking.meet_url = _meet_link(event)
-    booking.save(update_fields=["google_event_id", "meet_url"])
-    return True
 
 
 def drop_booking_event(booking):
-    """Remove the calendar event after the session is cancelled."""
-    profile = booking.therapist
-    if not booking.google_event_id or not configured() or not profile.google_refresh_token:
+    """Remove the calendar event after the session is cancelled.
+
+    The event is deleted from the calendar that created it; rows from before the
+    setter existed have an empty calendar_owner and live on the therapist calendar.
+    """
+    if not booking.google_event_id:
         return False
-    access = _access_token(profile)
+    if booking.calendar_owner == "script":
+        from meetbot import apps_script
+
+        script = apps_script.script_setter()
+        if script is None:
+            return False
+        return apps_script.drop(booking, script)
+    if not configured():
+        return False
+    if booking.calendar_owner == "setter":
+        setter = _calendar_setter()
+        refresh = setter.refresh_token if setter is not None else ""
+    else:
+        refresh = booking.therapist.google_refresh_token
+    if not refresh:
+        return False
+    access = access_token_for(refresh)
     event_id = urllib.parse.quote(booking.google_event_id, safe="")
     _json(
         "DELETE",
@@ -136,7 +223,8 @@ def drop_booking_event(booking):
     )
     booking.google_event_id = ""
     booking.meet_url = ""
-    booking.save(update_fields=["google_event_id", "meet_url"])
+    booking.calendar_owner = ""
+    booking.save(update_fields=["google_event_id", "meet_url", "calendar_owner"])
     return True
 
 
@@ -193,12 +281,17 @@ def _meet_link(event):
 
 
 def _access_token(profile):
+    return access_token_for(profile.google_refresh_token)
+
+
+def access_token_for(refresh_token):
+    """A short-lived access token from any stored refresh token (therapist or calendar setter)."""
     token = _post(
         "https://oauth2.googleapis.com/token",
         {
             "client_id": settings.GOOGLE_CLIENT_ID,
             "client_secret": settings.GOOGLE_CLIENT_SECRET,
-            "refresh_token": profile.google_refresh_token,
+            "refresh_token": refresh_token,
             "grant_type": "refresh_token",
         },
     )

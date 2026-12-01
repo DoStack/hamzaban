@@ -372,6 +372,16 @@ a.record-card:hover { border-color: var(--accent); }
 .badge--cancelled, .badge--canceled { background: #eef1f4; color: #5c6770; }
 .badge--completed, .badge--read, .badge--paid, .badge--posted { background: #e8eef6; color: #3d5270; }
 .calendar__day .badge { max-width: 100%; }
+.hamyar-block { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.hamyar-block__title { display: inline-flex; align-items: center; gap: 6px; }
+.hamyar-block__title .material-symbols-outlined { font-size: 20px; color: var(--accent-dark); }
+.hamyar-switch { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.hamyar-switch input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-dark); flex: 0 0 auto; }
+.hamyar-consents { margin: 0; font-size: 13px; }
+.hamyar-record { display: grid; gap: 8px; }
+.hamyar-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hamyar-transcript { max-height: 320px; overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.8; }
+.hamyar-record audio { width: 100%; }
 .reward { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-dark); }
 [data-session-calendar][aria-busy="true"] { opacity: 0.55; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }

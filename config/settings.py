@@ -56,6 +56,11 @@ if not SECRET_KEY and not DEBUG:
 SECRET_KEY = SECRET_KEY or "dev-only-change-me"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+MEETBOT_TOKEN = os.environ.get("MEETBOT_TOKEN", "")
+MEETBOT_AUDIO_TRANSCRIPTION = os.environ.get("MEETBOT_AUDIO_TRANSCRIPTION", "0") == "1"
+MEETBOT_HAMYAR_EMAIL = os.environ.get("MEETBOT_HAMYAR_EMAIL", "").strip().lower()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "") or "gemini-3.5-flash"
 ALLOWED_HOSTS = csv_env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = csv_env("DJANGO_CSRF_TRUSTED_ORIGINS")
 if os.environ.get("VERCEL"):
@@ -75,6 +80,7 @@ if not DEBUG and not os.environ.get("DATABASE_URL"):
 INSTALLED_APPS = [
     "unfold",
     "unfold.contrib.filters",
+    "unfold.contrib.inlines",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -87,6 +93,7 @@ INSTALLED_APPS = [
     "accounting",
     "constants",
     "affiliates",
+    "meetbot",
 ]
 
 MIDDLEWARE = [
@@ -284,6 +291,17 @@ UNFOLD = {
                     {"title": "پرونده‌ها", "icon": "folder", "link": "/admin/therapy/clientrecord/"},
                     {"title": "حال روزها", "icon": "mood", "link": "/admin/therapy/moodlog/"},
                     {"title": "کارها", "icon": "task_alt", "link": "/admin/therapy/task/"},
+                ],
+            },
+            {
+                "title": "همیار",
+                "separator": True,
+                "collapsible": False,
+                "items": [
+                    {"title": "حضورهای ربات ضبط", "icon": "mic", "link": "/admin/meetbot/botsession/", "permission": "meetbot.access.hamyar_admin_menu"},
+                    {"title": "خروجی‌های جلسه", "icon": "description", "link": "/admin/meetbot/sessionrecord/", "permission": "meetbot.access.hamyar_admin_menu"},
+                    {"title": "رضایت‌های ضبط", "icon": "verified_user", "link": "/admin/meetbot/recordingpolicy/", "permission": "meetbot.access.hamyar_admin_menu"},
+                    {"title": "تنظیم‌کنندهٔ تقویم", "icon": "edit_calendar", "link": "/admin/meetbot/calendarsetter/", "permission": "meetbot.access.hamyar_admin_menu"},
                 ],
             },
             {

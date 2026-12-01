@@ -49,6 +49,8 @@ urlpatterns = [
     path("therapists/<uslug:slug>/", therapist_detail, name="therapist_detail"),
     path("receipts/<int:pk>/file/", receipt_file, name="receipt_file"),
     path("licenses/<int:pk>/", license_file, name="therapist_license"),
+    path("api/meetbot/", include("meetbot.urls")),
+    path("meetbot/", include("meetbot.web_urls")),
     path("api/", include("therapy.api_urls")),
     path("admin/", admin.site.urls),
     path("accounts/login/", AvinaLoginView.as_view(), name="login"),
