@@ -402,7 +402,9 @@ def build_transcript(record):
     """Return (transcript, source). Raises GeminiError to ask for a retry while attempts remain."""
     booking = record.booking
     therapist, client = _names(booking)
-    use_gemini = bool(gemini_key())
+    # The transcript is Meet's live Persian captions that Hamyar captured, with speaker
+    # names. Audio speech-to-text is off unless MEETBOT_AUDIO_TRANSCRIPTION is enabled.
+    use_gemini = bool(gemini_key()) and bool(getattr(settings, "MEETBOT_AUDIO_TRANSCRIPTION", False))
     last_attempt = record.attempts >= MAX_ATTEMPTS
     blocks, all_gemini = [], True
     for index, visit in enumerate(_visits(booking), start=1):

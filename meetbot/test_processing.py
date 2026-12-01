@@ -127,7 +127,7 @@ class Fixtures:
         return SessionRecord.objects.create(booking=booking or self.booking, **fields)
 
 
-@override_settings(GEMINI_API_KEY=KEY, GEMINI_MODEL="gemini-3.5-flash")
+@override_settings(GEMINI_API_KEY=KEY, GEMINI_MODEL="gemini-3.5-flash", MEETBOT_AUDIO_TRANSCRIPTION=True)
 @mock.patch("meetbot.processing.time.sleep", lambda s: None)
 @mock.patch("meetbot.processing.shutil.which", lambda name: "/usr/bin/ffmpeg")
 class ProcessTests(Fixtures, TestCase):
@@ -317,3 +317,22 @@ class DueRecordsTests(Fixtures, TestCase):
         self.visit(status="RECORDING", audio=False, captions=())
         processing.due_records()
         self.assertFalse(SessionRecord.objects.exists())
+
+
+@override_settings(GEMINI_API_KEY=KEY, GEMINI_MODEL="gemini-3.5-flash", MEETBOT_AUDIO_TRANSCRIPTION=False)
+class CaptionsTranscriptDefaultTests(Fixtures, TestCase):
+    """Default: the transcript is Meet's Persian captions; Gemini only writes the summary."""
+
+    def test_captions_are_the_transcript_and_gemini_summarises(self):
+        self.visit(captions=("سلام", "حالم خوب است"))
+        with mock.patch("meetbot.processing.upload_file") as upload, mock.patch(
+            "meetbot.processing.subprocess.run"
+        ) as run, mock.patch("meetbot.processing.summarise", return_value="خلاصه") as summarise:
+            record = processing.process_record(self.record())
+        upload.assert_not_called()
+        run.assert_not_called()
+        summarise.assert_called_once()
+        self.assertEqual(record.status, SessionRecord.Status.READY)
+        self.assertEqual(record.transcript_source, "captions")
+        self.assertIn("سارا: سلام", record.transcript)
+        self.assertEqual(record.summary, "خلاصه")

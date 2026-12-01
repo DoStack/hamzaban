@@ -57,6 +57,7 @@ SECRET_KEY = SECRET_KEY or "dev-only-change-me"
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 MEETBOT_TOKEN = os.environ.get("MEETBOT_TOKEN", "")
+MEETBOT_AUDIO_TRANSCRIPTION = os.environ.get("MEETBOT_AUDIO_TRANSCRIPTION", "0") == "1"
 MEETBOT_HAMYAR_EMAIL = os.environ.get("MEETBOT_HAMYAR_EMAIL", "").strip().lower()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "") or "gemini-3.5-flash"

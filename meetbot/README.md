@@ -6,7 +6,7 @@ Hamyar is the "session secretary": a dedicated Google account that:
 2. At session time it **joins its own meeting as host** (no knocking, nobody has to admit it).
 3. Records the audio only if **both the client and the therapist consent**, and sets the Meet captions to Persian.
 4. In the Meet chat it says it is present and understands commands: «همیار برو بیرون»، «همیار وضعیت»، «همیار راهنما».
-5. After the session it produces the **transcript** (Gemini, from the audio; Meet captions as a fallback) and a **summary** in Persian.
+5. After the session the **transcript** is Meet's live Persian captions that Hamyar captured, with speaker names, and Gemini writes the **summary** in Persian.
 6. It shows them in the client panel and the therapist panel. The therapist sees them only while the care relationship is active (`ClientLink.ended_at` is empty).
 
 The detailed design and API contract are in [PLAN.md](PLAN.md).
@@ -18,7 +18,7 @@ The detailed design and API contract are in [PLAN.md](PLAN.md).
 | `meetbot` app | site (Django) | models, consent, dispatch, access, API, admin |
 | Hamyar calendar script | `apps_script.py` (`SCRIPT_TEMPLATE`) + Hamyar's Google account | creates and deletes events with Meet; no Google Cloud or OAuth client needed |
 | Worker | `worker/bot.py` + JS files | Chrome/Playwright: join, record tab audio, captions, chat |
-| Processing | `processing.py`, `manage.py meetbot_process` | transcript and summary with Gemini |
+| Processing | `processing.py`, `manage.py meetbot_process` | transcript from captions, summary with Gemini |
 
 ## Setup
 
@@ -27,7 +27,8 @@ The detailed design and API contract are in [PLAN.md](PLAN.md).
 ```
 MEETBOT_TOKEN=<long random value; the same on the site and the worker>
 MEETBOT_HAMYAR_EMAIL=<Hamyar's Gmail>
-GEMINI_API_KEY=<key>          # without it, the transcript comes only from captions and there is no summary
+GEMINI_API_KEY=<key>          # only for the summary; the transcript is always Meet's captions
+MEETBOT_AUDIO_TRANSCRIPTION=0  # 1 = transcribe the audio with Gemini as well (off by default)
 GEMINI_MODEL=gemini-3.5-flash
 ```
 
@@ -54,7 +55,7 @@ Important: close the sign-in Chrome gracefully (SIGTERM only to the main process
 ### 4. Processing
 
 ```bash
-python manage.py meetbot_process --loop --interval 30   # needs ffmpeg
+python manage.py meetbot_process --loop --interval 30   # ffmpeg only if MEETBOT_AUDIO_TRANSCRIPTION=1
 ```
 
 ## Test results
