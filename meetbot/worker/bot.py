@@ -76,7 +76,9 @@ def log(*parts):
 
 def api(path, payload=None, *, files=None):
     url = f"{SITE}/api/meetbot/{path}"
-    headers = {"Authorization": f"Bearer {TOKEN}"}
+    # Cloudflare in front of avinatalk.com rejects urllib's default "Python-urllib"
+    # agent (error 1010), so the worker names itself.
+    headers = {"Authorization": f"Bearer {TOKEN}", "User-Agent": "AvinaHamyarWorker/1.0 (+https://avinatalk.com)"}
     if files:
         boundary = uuid.uuid4().hex
         body = bytearray()
