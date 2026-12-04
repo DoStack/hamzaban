@@ -884,3 +884,16 @@ class LocalAssetTests(TestCase):
             self.assertNotIn("http://", stylesheet)
             self.assertNotIn("https://", stylesheet)
             self.assertNotIn("Vazirmatn", stylesheet)
+
+    def test_html_refuses_assets_from_other_sites(self):
+        response = self.client.get(reverse("home"))
+        policy = response.headers["Content-Security-Policy"]
+
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("script-src 'self'", policy)
+        self.assertIn("style-src 'self'", policy)
+        self.assertIn("font-src 'self'", policy)
+        self.assertIn("connect-src 'self'", policy)
+        self.assertNotIn("cloudflareinsights.com", policy)
+        self.assertNotIn("https://", policy)
+        self.assertNotIn("*", policy)

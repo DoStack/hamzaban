@@ -48,7 +48,10 @@ Do not copy Service45 wholesale. Keep its car-service models, migrations, busine
 ## Stack and implementation rules
 
 - Use Django and PostgreSQL for server behavior and persistence. Enforce authentication, role checks, and object-level access on the server.
-- Render pages with Django templates and use React where client-side interaction needs it. Serve JavaScript, CSS, fonts, icons, images, and Lottie JSON from this project; do not use external CDNs or foreign runtime endpoints.
+- Render pages with Django templates and use React where client-side interaction needs it.
+- Keep every file the browser loads inside this project and on this origin. That includes JavaScript, CSS, fonts, icons, images, and Lottie JSON. Peyda (پیدا) is in `static/fonts/`. Do not add a `script`, stylesheet, font, image, or other asset URL that points at another host, including Google Fonts, public CDNs, and `static.cloudflareinsights.com`. If a page needs a new library or font, vendor the file under `static/` and reference it from there.
+- `LocalAssetPolicyMiddleware` sends a Content-Security-Policy on HTML so scripts, styles, fonts, images, and connections stay on this site. Keep that policy. Do not add another host to `script-src`, `style-src`, `font-src`, `img-src`, or `connect-src`.
+- Cloudflare Web Analytics injects `beacon.min.js` from `static.cloudflareinsights.com` after the response leaves Django. That beacon is not an app asset. Do not copy it into the repo. The content security policy makes the browser refuse it. Removing the tag is a Cloudflare Web Analytics setting: turn off automatic setup for `avinatalk.com`. Server calls such as Google Calendar, Gemini, and R2 stay server-side; they are not page assets.
 - Use the existing Service45 palette and component patterns. Keep shared headers, footers, navigation, form controls, and admin patterns consistent.
 - Support Persian and RTL layouts. Design mobile-first: turn tables into cards on small screens, put filters in a drawer, show modals as bottom sheets, and keep bottom navigation when it is the primary mobile navigation.
 - Check dark and light themes for text and icon contrast, tables, dialogs, filters, forms, dropdowns, borders, and shadows.
